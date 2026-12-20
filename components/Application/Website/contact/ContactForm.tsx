@@ -27,8 +27,14 @@ const readDraft = (): Draft | null => {
 
 // Underlined fields on the dark section, as in the design.
 const labelClass = "block text-sm font-medium text-white"
-const fieldClass =
+// Browsers paint autofilled fields with a background and text colour that can't be
+// overridden. Clipping that background to the letters hides it, and the text fill colour
+// covers the rest, so an autofilled field looks like a typed one.
+const autofillClass = "autofill:bg-clip-text autofill:caret-white autofill:[-webkit-text-fill-color:white]"
+const fieldClass = cn(
+    autofillClass,
     "mt-2 block h-10 w-full border-b border-white/25 bg-transparent text-sm text-white outline-none transition-colors placeholder:text-mx-slate/70 focus:border-mx-lilac aria-invalid:border-red-400"
+)
 const errorClass = "mt-1.5 text-xs text-red-300"
 
 const ContactForm = () => {
@@ -156,7 +162,7 @@ const ContactForm = () => {
     }
 
     return (
-        <form onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate className="relative mt-8 flex flex-col gap-7" aria-busy={submitting}>
+        <form onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate className="relative mt-8 flex scheme-dark flex-col gap-7" aria-busy={submitting}>
             {source && source !== "contact" && (
                 <p className="text-sm text-mx-sky">Regarding: {inquiryLabel(SOURCE_DEFAULT_TYPE[source])}</p>
             )}
@@ -219,7 +225,10 @@ const ContactForm = () => {
                     placeholder="Tell us about your challenge or advisory need..."
                     aria-invalid={Boolean(formState.errors.message)}
                     data-lenis-prevent
-                    className="mt-2 block min-h-36 w-full rounded-lg border border-white/25 bg-transparent p-4 text-sm text-white outline-none transition-colors placeholder:text-mx-slate/70 focus:border-mx-lilac aria-invalid:border-red-400"
+                    className={cn(
+                        autofillClass,
+                        "mt-2 block min-h-36 w-full rounded-lg border border-white/25 bg-transparent p-4 text-sm text-white outline-none transition-colors placeholder:text-mx-slate/70 focus:border-mx-lilac aria-invalid:border-red-400"
+                    )}
                     {...register("message")}
                 />
                 {formState.errors.message && <p className={errorClass}>{formState.errors.message.message}</p>}
