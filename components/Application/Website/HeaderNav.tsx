@@ -50,7 +50,7 @@ function useActiveSection() {
 }
 
 const letsTalkClass =
-    "flex h-[41px] items-center justify-center rounded-lg bg-[linear-gradient(97.63deg,#202463_0%,#0A0D39_100%)] px-5 text-xs font-medium text-mx-lilac transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac"
+    "gradient-outline -m-px flex h-[43px] min-w-[96px] items-center justify-center px-5 text-xs font-medium text-mx-lilac transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac [--fill:linear-gradient(97.63deg,#202463_0%,#0A0D39_100%)] [--outline-gradient:linear-gradient(107.1deg,#5000FD_0%,#070C47_100%)]"
 
 export default function HeaderNav() {
     const active = useActiveSection()
@@ -79,14 +79,14 @@ export default function HeaderNav() {
                     </ul>
                 </nav>
                 <a href={WEBSITE_CONTACT} className={letsTalkClass}>
-                    Let&apos;s Talk
+                    Let’s Talk
                 </a>
             </div>
 
             {/* Phones: Let's Talk stays visible, the links move into a sheet. */}
             <div className="flex items-center gap-3 md:hidden">
                 <a href={WEBSITE_CONTACT} className={letsTalkClass}>
-                    Let&apos;s Talk
+                    Let’s Talk
                 </a>
                 <Sheet open={open} onOpenChange={setOpen}>
                     <SheetTrigger aria-label="Open menu" className="flex size-10 items-center justify-center rounded-lg text-mx-lilac">

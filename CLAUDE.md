@@ -41,7 +41,7 @@ app/
   api/auth/{login,verify-otp,resend-otp,logout,logout-all,me,change-password}/route.ts
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
-components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, particles/, backdrop/)
+components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
 email/                              _shared.ts + one template per file (adminOtp, leadNotification, passwordChanged)
@@ -60,8 +60,8 @@ proxy.ts
 
 - Frame 1340px, gutters 100px. Sections are full-bleed; content sits in the `site-wrap` utility (`app/globals.css`): max 1340px, gutters 20px → 40px (md) → 100px (xl). Section padding 100px on desktop.
 - Colours are Tailwind tokens in `app/globals.css`, prefixed `mx-`: `mx-ink` nav/footer, `mx-night`/`mx-deep` dark sections, `mx-mist` light sections, `mx-navy` cards and text on light, `mx-line`/`mx-rule`/`mx-hairline` rules, `mx-logo`, `mx-lilac`, `mx-periwinkle`, `mx-indigo`, `mx-cobalt`, `mx-sky`, `mx-slate`, `mx-soft`. Use these, not raw hex, for new sections.
-- Type (Geist): hero/Vision 90px, line-height 0.91, tracking −0.025em, weight 500 (`text-[clamp(3rem,6.72vw,5.625rem)]`); section headlines 63px (`text-[clamp(2.25rem,4.73vw,3.96rem)]`); intros 19.2/25; body 16/21; eyebrows 12px weight 500 uppercase; buttons 16px weight 500, height 56, radius 8. Cards radius 16.
-- Page order: `HomeHero` → `Perspective` (#about) → `Expertise` (#expertise, cards #ai-strategy #financial-services #venture-growth, then #practice) → `Vision` → `Leadership` (#leadership) → `ContactSection` (#contact). #top wraps the layout for "Back to top".
+- Type (Geist): hero/Vision 90px, line-height 0.91, tracking −0.025em, weight 500 (`text-[clamp(3rem,6.72vw,5.625rem)]`); section headlines 63px (`text-[clamp(2.25rem,4.73vw,3.96rem)]`); intros 19.2/25; body 16/21; eyebrows 12px weight 500 uppercase; buttons 16px weight 500, height 56, radius 8 (the theme's `rounded-lg` is 10px). The gradient border on "Let’s Talk" and "Let’s Think Together" is the `gradient-outline` utility (`gradient-outline-clear` for see-through fills; don't go back to a ring around the fill, which left gaps at the corners); the Figma CSS leaves such borders out, so check the exported image. Cards radius 16.
+- Page order: `HomeHero` → `Perspective` (#about) → `Expertise` (#expertise, cards #ai-strategy #financial-services #venture-growth, then #practice) → `Vision` → `Leadership` (#leadership) → `Insights` (#insights) → `ContactSection` (#contact). #top wraps the layout for "Back to top".
 - Hero: `hero/bg.png` and `hero/Object.png` are 2× exports of the 1340×750 frame, measured by pixel-matching against the Figma export, so the 1910px / 25.52° layer values in the Figma CSS **do not apply to them**. The gradient fills the hero (`object-fill`), and the horse is flush right at about 110% of the hero's height, overflowing the bottom by 7.2%: the client asked for it larger and its head a little left of the export. Don't slide it left instead, because the mane is cropped along the image's right edge and the cut would show. **The first screen is the nav plus everything above the pathway row: the row's top edge sits exactly on the bottom of the screen (100svh), and the row is below the fold.** The design is therefore a 1340×737 screen. Hero height comes from the screen's height, as a min-height so short screens scroll rather than clip; the headline and gaps scale with `min(vw, svh)`, using the design's sizes ÷ 737. The copy stays in the site column with the frame's 152:84 split of the free space. The scrim is "Rectangle 30" in hero units (45.26% to 129%). The horse's body blur is three masked copies, in `cqw` so it scales. Phones zoom the gradient so no pale edge sits behind text. At 1340×737 the hero is 750px tall, as in the design.
 - To compare with an export, screenshot the section at the frame's size and score it per zone, in separate browser instances: a background tab isn't painted properly. If `.next-check` is deleted while `next start` runs, the page loads unstyled because the stylesheet returns 500, so check CSS is served before trusting a score.
 - Header (72px, sticky, blurred): logo · five anchor links with scroll-spy (`useActiveSection` in `HeaderNav`, IntersectionObserver band at mid-screen; About while on the hero) · Let's Talk. Phones keep Let's Talk and move the links into a `Sheet`.
@@ -82,10 +82,18 @@ proxy.ts
 
 ## Vision background (coded gradient)
 
-- `components/Application/Website/home/backdrop/`: `VisionBackdrop` (inline SVG, canvas and scrim), `engine.ts` (WebGL2 drift), `colours.ts` (generated 48×40 grid of colours). There is no image file. To retrace, run `node scripts/trace-backdrop.mts <2× PNG export>`; the PNG isn't in the repo.
+- `components/Application/Website/home/backdrop/`: `VisionBackdrop` (inline SVG, canvas and scrim), `engine.ts` (WebGL2 motion), `colours.ts` (generated 48×40 grid of colours). There is no image file. To retrace, run `node scripts/trace-backdrop.mts <2× PNG export>`; the PNG isn't in the repo.
 - The 50px blur of the design's "Rectangle 30" is already in the colours; its gradient is `SCRIM`. Don't add `backdrop-filter`, which would blur the section again on every frame.
-- The SVG is the still picture (first paint, reduced motion, no WebGL2). The canvas starts at zero drift on the same colours, so the swap doesn't show, and stops off screen. Drift sizes and periods are in the fragment shader in `engine.ts`.
+- The SVG is the still picture (first paint, reduced motion, no WebGL2). The canvas starts on the same colours with `strength` 0, so the swap doesn't show, builds up over 2.5s and stops off screen. The client asked for visible, continuous motion, so only the still picture matches the Figma.
+- Motion, all in the fragment shader in `engine.ts`: a three-pass liquid warp of the picture, rims that shift colour, and a lean towards the mouse (not touch). Silk folds and strands of light in the dark band were tried, and the client found them too much. The warp was then halved and slowed by a quarter at their request, so keep it gentle.
+- The warp can carry pale light behind the copy, so up to the headline's right edge (`measureCopy`) brightness is capped and the excess turned violet. Re-measure the text's contrast over time if you change the warp, the cap or the copy's layout.
 - Scored against a literal render of the Figma CSS at 1340×1061: about 0.7 levels of 255 on average, 5 at worst.
+
+## Insights (Blogs / Events)
+
+- `home/Insights.tsx` (section, background) → `home/insights/InsightsTabs.tsx` (heading, tab switch) → `InsightsCarousel.tsx`. Cards come from `insights.tabs` in `lib/content/home.ts`; dots, arrows and looping follow the number of entries.
+- The carousel is a native horizontal scroller with scroll snap. From 4 cards it loops: `aria-hidden` copies follow the real cards, and at rest on a copy the row jumps back one set. With fewer it stops at the ends, and the controls hide if everything fits.
+- The row starts at the column's left edge and bleeds to the screen's right edge. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
 
 ## Smooth scrolling (Lenis 1.3.27)
 
@@ -145,7 +153,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 
 ## Open items / decisions to revisit
 
-- **Stand-ins waiting on the client:** the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
+- **Stand-ins waiting on the client:** the events (the tab shows a line of text until there are some), the blog posts' own pages (the cards aren't links yet), the fourth post's copy (cut off in the design, completed by us), the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
 - **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Netherland Based" wording, "Den Haag" in the footer, and the contact address/bio naming Velantis Tech rather than MRIGAVEX.
 - The design has no destinations for "Explore …", the practice links or the pathway "+": they go to the contact form with a topic and to the cards. Add detail pages if the client wants them. "Fintech" and "Sectors" in the nav are mapped to the Financial Services card and #practice by assumption.
 - Remote images need `images.remotePatterns` **and** CSP `img-src`; embeds need CSP `frame-src` in `next.config.ts`.

@@ -5,12 +5,6 @@ import ParticleGraphic from "./particles/ParticleGraphic"
 
 const { vision } = HOME_CONTENT
 
-// The button's 1px gradient outline. It sits outside the 234×56 box, as in the design, and
-// is a masked ring because the button's fill is see-through: a gradient behind the whole
-// button would tint it.
-const CTA_OUTLINE =
-    "before:pointer-events-none before:absolute before:-inset-px before:rounded-[9px] before:bg-[linear-gradient(132.48deg,#5B5FAD_0%,#63BBFF_87%)] before:p-px before:[mask:linear-gradient(#000_0_0)_content-box_exclude,linear-gradient(#000_0_0)]"
-
 // Dark section: "Think Clearly. Move Deliberately." and the four stages.
 export default function Vision() {
     return (
@@ -20,10 +14,9 @@ export default function Vision() {
             <div className="site-wrap py-16 md:py-[100px]">
                 <div className="flex flex-wrap items-center justify-between gap-6">
                     <p className="text-xs font-medium uppercase">{vision.eyebrow}</p>
-                    {/* The radius is written out because the theme's rounded-lg is 10px, not 8. */}
                     <a
                         href="#contact"
-                        className={`relative flex h-14 min-w-[234px] items-center justify-center gap-2.5 rounded-[8px] bg-[linear-gradient(97.63deg,rgba(32,36,99,0.59)_0%,rgba(56,115,160,0.59)_100%)] px-6 font-medium whitespace-nowrap transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${CTA_OUTLINE}`}
+                        className="gradient-outline-clear -m-px flex h-[58px] min-w-[236px] items-center justify-center gap-2.5 px-6 font-medium whitespace-nowrap transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [--fill:linear-gradient(97.63deg,rgba(32,36,99,0.59)_0%,rgba(56,115,160,0.59)_100%)] [--outline-gradient:linear-gradient(132.48deg,#5B5FAD_0%,#63BBFF_87%)]"
                     >
                         {/* Figma's "leading-trim": centred on the capitals, not the line box. The
                             half pixel makes up for browsers rounding the font's height. */}

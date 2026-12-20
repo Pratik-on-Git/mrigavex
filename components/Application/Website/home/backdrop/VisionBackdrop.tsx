@@ -15,7 +15,7 @@ const LAST = COLUMNS.length - 1
 // The Vision section's background, drawn entirely in code and filling it edge to edge.
 // The SVG is in the page's HTML: the design on first paint, and what visitors keep if
 // they prefer reduced motion, have no JavaScript or have no WebGL2. Near the viewport a
-// canvas takes its place, starting from the same colours, and drifts.
+// canvas takes its place, starting from the same colours, and flows.
 export default function VisionBackdrop() {
     const svgRef = useRef<SVGSVGElement>(null)
     const canvasRef = useRef<HTMLDivElement>(null)
@@ -23,7 +23,8 @@ export default function VisionBackdrop() {
     useEffect(() => {
         const svg = svgRef.current
         const host = canvasRef.current
-        if (!svg || !host || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        const section = host?.closest("section")
+        if (!svg || !host || !section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
 
         let undo: (() => void) | undefined
         const start = () => {
@@ -35,7 +36,7 @@ export default function VisionBackdrop() {
                 canvas.remove()
                 svg.style.visibility = ""
             }
-            const stop = animateBackdrop(canvas, COLUMNS, {
+            const stop = animateBackdrop(section, canvas, COLUMNS, {
                 onFirstFrame: () => {
                     canvas.classList.remove("invisible")
                     svg.style.visibility = "hidden"

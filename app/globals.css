@@ -26,6 +26,7 @@
   --color-mx-periwinkle: #acb1ff;  /* accent headlines, figures */
   --color-mx-indigo: #515ae2;      /* accent headline on light */
   --color-mx-cobalt: #2830d2;      /* accent body on light */
+  --color-mx-teal: #79d4cf;        /* accent headline and labels, insights */
   --color-mx-sky: #83b4da;         /* card body */
   --color-mx-slate: #929ba5;       /* muted body on dark */
   --color-mx-soft: #7d81c9;        /* muted headline on light */
@@ -151,6 +152,36 @@
 /* Shared content column: 1340px frame with 100px gutters in the design. */
 @utility site-wrap {
   @apply mx-auto w-full max-w-[1340px] px-5 md:px-10 xl:px-[100px];
+}
+
+/* The design's 1px gradient borders on 8px-radius buttons. Figma draws them outside the box,
+   so the button is 2px larger than its Figma size, with -m-px to take up the same room.
+   Set [--fill:…] and [--outline-gradient:…].
+   The border always has paint under its inner edge. Drawn as a separate ring around the
+   fill, it showed the page through the seam in some browsers. */
+@utility gradient-outline {
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--fill) padding-box, var(--outline-gradient) border-box;
+}
+
+/* The same for a see-through fill, which the gradient can't run behind. The fill runs under
+   the border instead, and the border is cut out with a mask. */
+@utility gradient-outline-clear {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: var(--fill) border-box;
+  &::before {
+    content: "";
+    pointer-events: none;
+    position: absolute;
+    inset: -1px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    background: var(--outline-gradient) border-box;
+    mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
+  }
 }
 
 /* ── App-wide polish ─────────────────────────────────────────────── */

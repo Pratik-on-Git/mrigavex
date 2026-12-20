@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import ContactSection from "@/components/Application/Website/home/ContactSection"
 import Expertise from "@/components/Application/Website/home/Expertise"
 import HomeHero from "@/components/Application/Website/home/HomeHero"
+import Insights from "@/components/Application/Website/home/Insights"
 import Leadership from "@/components/Application/Website/home/Leadership"
 import Perspective from "@/components/Application/Website/home/Perspective"
 import Vision from "@/components/Application/Website/home/Vision"
@@ -24,6 +25,7 @@ export default function HomePage() {
             <Expertise />
             <Vision />
             <Leadership />
+            <Insights />
             <ContactSection />
         </>
     )

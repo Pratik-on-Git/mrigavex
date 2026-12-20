@@ -8,6 +8,8 @@
 // TODO(content): still missing from the design's assets —
 //   • vision.steps images: 01.png, Modular lilac pinwheel, Converging ribbons,
 //     Endless Loop. The steps reuse the expertise graphics, tinted, until then.
+//   • insights: the events, the posts' own pages (cards aren't links yet), and the fourth
+//     post's copy, which is cut off in the design and was completed by us
 //   • leadership.moreHref (the "Know more" button stays hidden until it's set)
 // All artwork is decorative, so it carries no alt text.
 
@@ -21,6 +23,9 @@ const GRAPHIC = {
     loops: "/img/base/loops.svg",
     target: "/img/base/target.svg",
 }
+
+// A card in the insights section. `meta` is the reading time, or an event's date and place.
+export type InsightItem = { category: string; title: string; summary: string; meta: string }
 
 export const HOME_CONTENT = {
     hero: {
@@ -152,6 +157,48 @@ export const HOME_CONTENT = {
             "Dr. Sudip Kumar Lahiri is the founder of Velantis Tech, bringing nearly three decades of senior enterprise leadership experience in technology transformation across Europe, the United Kingdom, Asia, and beyond. He has led some of the most consequential technology transformation programmes at tier-1 financial institutions — combining deep strategic thinking with the hands-on delivery experience that is rare at the senior advisory level.",
             "His expertise spans AI and digital transformation, Fintech strategy, core banking platform modernisation, capital markets technology, payments innovation, and the full lifecycle of large-scale enterprise technology programmes. He is a recognised thought leader on the intersection of emerging technology and regulated financial services, with active roles in industry bodies and international business forums.",
         ],
+    },
+
+    // Each tab's cards, in order. Add or remove entries freely: the dots, the arrows and
+    // the loop follow. `empty` shows while a tab has none.
+    insights: {
+        title: ["Our Talks.", "Our Perspective."],
+        intro: "Explore how technology, finance and transformation shape business decisions. We write about where to invest, how to put new technology to work and what makes change stick.",
+        tabs: [
+            {
+                id: "blogs",
+                label: "Blogs",
+                empty: "New articles will appear here.",
+                items: [
+                    {
+                        category: "AI Strategy",
+                        title: "What makes an AI pilot worth scaling?",
+                        summary: "Three questions to ask before moving from a promising pilot to an enterprise rollout.",
+                        meta: "5 min read",
+                    },
+                    {
+                        category: "Digital Finance",
+                        title: "Modernising the core without losing momentum",
+                        summary: "How to sequence platform change while protecting day-to-day operations.",
+                        meta: "7 min read",
+                    },
+                    {
+                        category: "Transformation",
+                        title: "Give the board better signals on transformation",
+                        summary: "Move beyond delivery milestones to see whether customers, teams and operations are better off.",
+                        meta: "4 min read",
+                    },
+                    {
+                        category: "Digital Finance",
+                        // The non-breaking space keeps the design's line break.
+                        title: "Turn finance data into faster\u00a0decisions",
+                        summary: "Build a clearer view of performance by connecting trusted data, practical analytics and the choices teams make every day.",
+                        meta: "6 min read",
+                    },
+                ],
+            },
+            { id: "events", label: "Events", empty: "Upcoming talks and events will be announced here.", items: [] },
+        ] as { id: string; label: string; empty: string; items: InsightItem[] }[],
     },
 
     contact: {
