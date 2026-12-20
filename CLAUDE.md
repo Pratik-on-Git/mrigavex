@@ -20,7 +20,7 @@ then adapt it to TypeScript + Next 16.
 
 ## Stack — and what's different from EnergyFlow
 
-- **Next 16.4** (App Router, Turbopack). Read `node_modules/next/dist/docs/` before using an API. Key differences from EnergyFlow (Next 15):
+- **Next 16.5** (App Router, Turbopack). Read `node_modules/next/dist/docs/` before using an API. Key differences from EnergyFlow (Next 15):
   - `middleware.js` → **`proxy.ts`** (export `proxy`, Node runtime).
   - **Cache Components + Partial Prefetching are ON.** Any `cookies()`, `headers()`, `searchParams`, `params`, `usePathname()`/`useSearchParams()`, `Date.now()` or DB read must sit behind `<Suspense>` or a `"use cache"` scope, or the build fails ("blocking route"). Pattern used: static server `page.tsx` → client component inside `<Suspense>`.
   - `revalidateTag(tag, profile)` needs 2 args; `updateTag` for read-your-writes.

@@ -45,6 +45,11 @@ const privatePageHeaders = ["/admin/:path*", "/auth/:path*"].map((source) => ({
 const nextConfig: NextConfig = {
     cacheComponents: true,
     partialPrefetching: true,
+    experimental: {
+        // Lets `next dev` offer an agent-run upgrade when the installed version
+        // has a published security advisory.
+        agentUpgrade: "security",
+    },
     poweredByHeader: false,
     // Allow an isolated build while `next dev` is running (see CLAUDE.md).
     distDir: process.env.NEXT_DIST_DIR || ".next",
