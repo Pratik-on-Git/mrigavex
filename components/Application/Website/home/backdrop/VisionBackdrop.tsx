@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef } from "react"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { COLOURS } from "./colours"
 import { animateBackdrop } from "./engine"
 
@@ -24,7 +25,7 @@ export default function VisionBackdrop() {
         const svg = svgRef.current
         const host = canvasRef.current
         const section = host?.closest("section")
-        if (!svg || !host || !section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        if (!svg || !host || !section || prefersReducedMotion()) return
 
         let undo: (() => void) | undefined
         const start = () => {

@@ -38,7 +38,9 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
     return (
-        <html lang="en" className={cn("antialiased", geistSans.variable, geistMono.variable)}>
+        // "root" is already the browser's name for it, but unless it's written here React hides the
+        // whole screen's layer during page transitions (components/motion/PageTransition).
+        <html lang="en" className={cn("antialiased", geistSans.variable, geistMono.variable)} style={{ viewTransitionName: "root" }}>
             {/* min-h-svh, not min-h-full: Lenis sets html { height: auto }. */}
             <body className="flex min-h-svh flex-col bg-background font-sans text-foreground">
                 {/* Smooth scrolling everywhere (public site, auth, admin). */}

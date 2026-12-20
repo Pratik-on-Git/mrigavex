@@ -1,7 +1,10 @@
 "use client"
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { gsap } from "gsap"
+import Lenis from "lenis"
 import type { InsightItem } from "@/lib/content/home"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
 
 // Below this many cards a loop would show the same card twice on one screen.
@@ -9,6 +12,8 @@ const LOOP_FROM = 4
 // Copies have to fill the widest screens past the last real card.
 const EXTRA_CARDS = 12
 const SETTLE_MS = 120
+const DOT = 8
+const OPEN_DOT = 50
 
 const ARROW = "flex size-[54px] cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac disabled:cursor-default disabled:opacity-40"
 
@@ -20,6 +25,19 @@ function Chevron({ className }: { className?: string }) {
     )
 }
 
+// Drops a glide where it is. Stopping and starting is how Lenis does that.
+function halt(lenis: Lenis) {
+    lenis.stop()
+    lenis.start()
+}
+
+// The cards left of the first fade in once the row moves.
+function showLead(track: HTMLElement) {
+    if (track.dataset.start === undefined) return
+    delete track.dataset.start
+    if (!prefersReducedMotion()) gsap.from(track.querySelectorAll("[data-lead]"), { opacity: 0, duration: 0.5, clearProps: "opacity" })
+}
+
 // A row of cards that scrolls natively, so swiping, trackpads and arrow keys just work,
 // and runs the full width of the screen. With enough cards it loops: there are copies on
 // both sides of the real ones, and once the row rests on a copy it's moved by whole sets
@@ -29,6 +47,8 @@ export default function InsightsCarousel({ label, items }: { label: string; item
     // Where a click is taking the row, so that quick clicks add up instead of each
     // starting from wherever the glide happens to be.
     const goalRef = useRef<{ card: number; left: number } | null>(null)
+    const lenisRef = useRef<Lenis | null>(null)
+    const dotsRef = useRef<HTMLDivElement>(null)
     const [index, setIndex] = useState(0)
     const [scrolls, setScrolls] = useState(true)
 
@@ -43,6 +63,28 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         const [first, second] = track.children as unknown as HTMLElement[]
         return second ? second.offsetLeft - first.offsetLeft : track.clientWidth
     }
+
+    // Snapping is off during a glide, or the browser would pull every step of it to a card.
+    const glide = (track: HTMLElement, left: number) => {
+        const lenis = lenisRef.current
+        if (!lenis) return
+        track.style.scrollSnapType = "none"
+        halt(lenis) // so it starts from where the row is now, even after an instant jump
+        lenis.scrollTo(left, {
+            onComplete: () => {
+                track.style.scrollSnapType = ""
+            },
+        })
+    }
+
+    // The open dot is long. Skipped on the first run, where the classes already say so.
+    const dotsDrawn = useRef(false)
+    useLayoutEffect(() => {
+        const dots = dotsRef.current?.children
+        if (!dots) return
+        gsap.to(dots, { width: (i: number) => (i === index ? OPEN_DOT : DOT), duration: dotsDrawn.current && !prefersReducedMotion() ? 0.6 : 0, ease: "expo.out", overwrite: true })
+        dotsDrawn.current = true
+    }, [index, scrolls])
 
     // Moving to the second set doesn't show, because the sets are the same. Only the cards
     // before it would, in the left margin, so data-start hides them until the row moves:
@@ -59,14 +101,24 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         if (!track) return
         let timer = 0
         let held = false
+        // The row has its own Lenis for the arrows and dots. Wheels and fingers are left to the
+        // browser, and to the page's Lenis.
+        const lenis = new Lenis({ wrapper: track, content: track, orientation: "horizontal", virtualScroll: () => false, duration: 1, autoRaf: true })
+        lenisRef.current = lenis
 
         // Once the row has been still for a moment. The scrollend event would be the obvious
         // signal, but the instant jumps in goTo fire it too, just as their glide starts.
         const settle = () => {
             if (held) return
-            // Still on its way, after a frame that took too long.
-            if (goalRef.current && Math.abs(track.scrollLeft - goalRef.current.left) > 2) return waitForRest()
+            // Still on its way.
+            if (lenis.isScrolling === "smooth") return waitForRest()
             goalRef.current = null
+            // Someone stopped a glide and let go between cards, with snapping still off.
+            if (track.style.scrollSnapType) {
+                const pitch = pitchOf(track)
+                glide(track, Math.min(Math.round(track.scrollLeft / pitch) * pitch, track.scrollWidth - track.clientWidth))
+                return waitForRest()
+            }
             const set = pitchOf(track) * count
             const sets = Math.floor((track.scrollLeft + 1) / set) - 1
             if (loops && sets !== 0) track.scrollTo({ left: track.scrollLeft - sets * set, behavior: "instant" })
@@ -77,7 +129,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         }
         const onScroll = () => {
             waitForRest()
-            if (Math.abs(track.scrollLeft - pitchOf(track) * home) > 2) delete track.dataset.start
+            if (Math.abs(track.scrollLeft - pitchOf(track) * home) > 2) showLead(track)
             if (goalRef.current) return
             const atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1
             setIndex(!loops && atEnd ? count - 1 : Math.round(track.scrollLeft / pitchOf(track)) % count)
@@ -86,6 +138,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         // moved back under a finger that's still on it.
         const onTakeover = (event: Event) => {
             goalRef.current = null
+            halt(lenis)
             if (event.type === "touchstart") held = true
         }
         const onRelease = () => {
@@ -106,6 +159,9 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         return () => {
             window.clearTimeout(timer)
             resize.disconnect()
+            lenis.destroy()
+            lenisRef.current = null
+            track.style.scrollSnapType = ""
             track.removeEventListener("scroll", onScroll)
             takeovers.forEach((name) => track.removeEventListener(name, onTakeover))
             releases.forEach((name) => track.removeEventListener(name, onRelease))
@@ -131,13 +187,11 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         const last = loops ? Math.floor((track.scrollWidth - track.clientWidth + 1) / pitch) : count - 1
         goal = Math.max(0, Math.min(goal, last))
 
-        // The row is its own scroller, so this doesn't involve Lenis, which has the page.
         const left = Math.min(goal * pitch, track.scrollWidth - track.clientWidth)
         setIndex(goal % count)
         if (Math.abs(left - track.scrollLeft) < 1) return
         goalRef.current = { card: goal, left }
-        const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        track.scrollTo({ left, behavior: still ? "instant" : "smooth" })
+        glide(track, left)
     }
 
     return (
@@ -148,10 +202,10 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                 aria-label={label}
                 // The full width of the screen, with the column's margins as padding, so cards
                 // leave on the left the way they arrive on the right.
-                className="relative -mx-(--margin) flex snap-x scroll-px-(--margin) px-(--margin) [--margin:calc(50vw-50cqw)] data-start:[&>[data-lead]]:opacity-0 data-start:[&>[data-lead]]:transition-none snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
+                className="relative -mx-(--margin) flex snap-x scroll-px-(--margin) px-(--margin) [--margin:calc(50vw-50cqw)] data-start:[&>[data-lead]]:opacity-0 snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
             >
                 {cards.map((item, i) => (
-                    <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col transition-opacity duration-500">
+                    <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col">
                         <p className="text-xs leading-[18px] tracking-[1.45px] text-mx-teal uppercase">{item.category}</p>
                         <h3 className="mt-[13px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{item.title}</h3>
                         <p className="mt-[13px] leading-6 text-[#DCE1E7]">{item.summary}</p>
@@ -165,7 +219,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                     <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={cn(ARROW, "bg-[#05093B] text-[#4B52EB] enabled:hover:bg-[#13127F] enabled:hover:text-mx-mist")}>
                         <Chevron />
                     </button>
-                    <div className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5">
+                    <div ref={dotsRef} className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5">
                         {items.map((item, i) => (
                             <button
                                 key={item.title}
@@ -175,7 +229,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                                 onClick={() => goTo((from) => from - (from % count) + i)}
                                 // The dot is 8px; the pseudo-element makes the target taller and as wide as the gaps allow.
                                 className={cn(
-                                    "relative h-2 cursor-pointer rounded-full transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] before:absolute before:-inset-x-1 before:-inset-y-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac",
+                                    "relative h-2 cursor-pointer rounded-full transition-colors duration-500 before:absolute before:-inset-x-1 before:-inset-y-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac",
                                     i === index ? "w-[50px] bg-mx-mist" : "w-2 bg-[#4B52EB] hover:bg-mx-lilac",
                                 )}
                             />

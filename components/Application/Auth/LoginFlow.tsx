@@ -6,11 +6,12 @@ import { useSearchParams } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { REGEXP_ONLY_DIGITS } from "input-otp"
-import { ArrowLeftIcon, EyeIcon, EyeOffIcon, Loader2Icon, LockKeyholeIcon, MailCheckIcon } from "lucide-react"
+import { ArrowLeftIcon, EyeIcon, EyeOffIcon, LockKeyholeIcon, MailCheckIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp"
+import Spinner from "@/components/motion/Spinner"
 import { ApiError, apiFetch } from "@/lib/apiClient"
 import { safeAdminCallback } from "@/lib/safeRedirect"
 import { SITE } from "@/lib/site"
@@ -158,7 +159,7 @@ function PasswordStep({ notice, onChallenge }: { notice: string | null; onChalle
                 )}
 
                 <Button type="submit" size="lg" disabled={submitting} className="h-10 w-full">
-                    {submitting && <Loader2Icon className="animate-spin" aria-hidden />}
+                    {submitting && <Spinner />}
                     {submitting ? "Checking…" : "Continue"}
                 </Button>
             </FieldGroup>
@@ -278,7 +279,7 @@ function CodeStep({ challenge, callback, onRestart }: { challenge: Challenge; ca
             )}
 
             <Button type="submit" size="lg" disabled={submitting || code.length !== 6} className="mt-6 h-10 w-full">
-                {submitting && <Loader2Icon className="animate-spin" aria-hidden />}
+                {submitting && <Spinner />}
                 {submitting ? "Verifying…" : "Verify and sign in"}
             </Button>
 

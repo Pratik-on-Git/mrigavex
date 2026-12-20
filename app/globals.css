@@ -5,20 +5,6 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  /* A line drawing itself, for shapes with pathLength={1} (components/motion/DrawnCheck).
-     The dashes exist only while it runs. The extra 0.1 hides the round cap before it starts. */
-  --animate-draw: draw 500ms cubic-bezier(0.65, 0, 0.35, 1) backwards;
-  @keyframes draw {
-    from {
-      stroke-dasharray: 1 2;
-      stroke-dashoffset: 1.1;
-    }
-    to {
-      stroke-dasharray: 1 2;
-      stroke-dashoffset: 0;
-    }
-  }
-
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   /* Geist everywhere (loaded with next/font in app/layout.tsx). */
@@ -210,6 +196,98 @@
   /* Anchor targets clear the 72px sticky site header. */
   [id] {
     scroll-margin-top: 5.5rem;
+  }
+}
+
+/* ── Page transitions ("Color stack") ────────────────────────────────
+   One public page replacing another. The link picks the direction
+   (lib/pageTransitions.ts), and components/motion/PageTransition starts it and
+   has GSAP set the timing: the times here are only a fallback.
+   "root" is the whole screen except the header, which keeps its own name so it
+   stays still. Anything without a direction switches instantly. With reduced
+   motion the pages only fade. */
+::view-transition {
+  background: var(--color-mx-ink);
+  /* Clicks and scrolling reach the new page while it's still moving in. */
+  pointer-events: none;
+}
+::view-transition-group(site-header) {
+  z-index: 1;
+}
+::view-transition-group(root),
+::view-transition-group(site-header),
+::view-transition-new(site-header),
+::view-transition-group(.page-marker),
+::view-transition-old(.page-marker),
+::view-transition-new(.page-marker),
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+/* The default blend adds the two pages' colours together where they overlap. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+
+/* The header is missing from the pictures of the pages, which leaves a 72px gap at
+   the top of each. This crops it off, so a page's edge is where its content starts. */
+:root:active-view-transition-type(page-forward, page-back)::view-transition-old(root),
+:root:active-view-transition-type(page-forward, page-back)::view-transition-new(root) {
+  top: 72px;
+  height: calc(100% - 72px);
+  object-fit: none;
+  object-position: 0 100%;
+  overflow: clip;
+}
+/* The page on top has rounded corners and an indigo edge, or navy over navy
+   would hide where one page ends and the other begins. */
+:root:active-view-transition-type(page-forward)::view-transition-new(root) {
+  animation: page-over 850ms linear both;
+}
+:root:active-view-transition-type(page-forward)::view-transition-old(root) {
+  animation: page-under 850ms linear both;
+}
+:root:active-view-transition-type(page-back)::view-transition-old(root) {
+  z-index: 1;
+  animation: page-over 850ms linear both reverse;
+}
+:root:active-view-transition-type(page-back)::view-transition-new(root) {
+  animation: page-under 850ms linear both reverse;
+}
+@keyframes page-over {
+  from {
+    transform: translateY(100%);
+    border-radius: 32px 32px 0 0;
+    box-shadow: 0 -3px 0 var(--color-mx-indigo), 0 -24px 90px rgb(81 90 226 / 0.45);
+  }
+  to {
+    transform: none;
+    border-radius: 0;
+    box-shadow: 0 -3px 0 var(--color-mx-indigo), 0 -24px 90px rgb(81 90 226 / 0);
+  }
+}
+@keyframes page-under {
+  to {
+    transform: translateY(5%) scale(0.94);
+    border-radius: 24px;
+    filter: brightness(0.35);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root:active-view-transition-type(page-forward, page-back)::view-transition-old(root) {
+    animation: page-fade 200ms ease-out both reverse;
+  }
+  :root:active-view-transition-type(page-forward, page-back)::view-transition-new(root) {
+    animation: page-fade 200ms ease-out both;
+  }
+  @keyframes page-fade {
+    from {
+      opacity: 0;
+    }
   }
 }
 

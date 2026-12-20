@@ -1,10 +1,14 @@
 "use client"
 
 import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { gsap } from "gsap"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
 
 // How long to keep a closed item in the list before removing it.
 export const COLLAPSE_MS = 320
+// A little shorter, so a slow frame can't leave the fold unfinished when the item goes.
+const FOLD_SECONDS = 0.28
 
 // Folds its content to nothing when `open` turns false, and back when it turns true. Padding
 // goes on className, inside the fold, so it closes completely. Table rows can't change height
@@ -13,27 +17,26 @@ export default function Collapse({ open, className, children }: { open: boolean;
     const outerRef = useRef<HTMLDivElement>(null)
     const innerRef = useRef<HTMLDivElement>(null)
     const wasOpen = useRef(open)
-    const animation = useRef<Animation | null>(null)
+    const tween = useRef<gsap.core.Tween | null>(null)
 
     useLayoutEffect(() => {
         const outer = outerRef.current
         const inner = innerRef.current
         if (!outer || !inner || wasOpen.current === open) return
         wasOpen.current = open
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        if (prefersReducedMotion()) return
 
-        // Measured because CSS can't animate from an automatic height in every browser.
+        // Measured because the open height is automatic. A fold that's interrupted turns back from
+        // where it is.
         const full = inner.offsetHeight
-        const interrupted = animation.current?.playState === "running"
-        const from = interrupted ? outer.offsetHeight : open ? 0 : full
-        const opacity = interrupted ? getComputedStyle(outer).opacity : open ? 0 : 1
-        animation.current?.cancel()
-        animation.current = outer.animate(
-            [
-                { height: `${from}px`, opacity, overflow: "clip" },
-                { height: `${open ? full : 0}px`, opacity: open ? 1 : 0, overflow: "clip" },
-            ],
-            { duration: COLLAPSE_MS, easing: "cubic-bezier(0.4, 0, 0.2, 1)" }
+        const interrupted = tween.current?.isActive()
+        const height = interrupted ? outer.offsetHeight : open ? 0 : full
+        const opacity = interrupted ? Number(getComputedStyle(outer).opacity) : open ? 0 : 1
+        tween.current?.kill()
+        tween.current = gsap.fromTo(
+            outer,
+            { height, opacity, overflow: "clip" },
+            { height: open ? full : 0, opacity: open ? 1 : 0, duration: FOLD_SECONDS, ease: "power2.inOut", clearProps: "height,opacity,overflow" }
         )
     }, [open])
 

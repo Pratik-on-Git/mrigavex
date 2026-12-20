@@ -1,3 +1,4 @@
+import { gsap } from "gsap"
 import type { Behaviour, Force, Point, Tile } from "./behaviours"
 
 // The size of a particle, in units: about one CSS pixel on a desktop card, so even a
@@ -338,17 +339,13 @@ export function animateGraphic(
     let isArmed = false
     let hasReportedView = false
     let hasDrawn = false
-    let frameId = 0
+    let isRunning = false
     let lastFrame = 0
 
     const frame = () => {
-        frameId = 0
         // Whether the card starts armed isn't known until the first report: drawing the
         // whole picture before it would show the picture and then hide it.
-        if (!hasReportedView) {
-            frameId = requestAnimationFrame(frame)
-            return
-        }
+        if (!hasReportedView) return
         const now = performance.now()
         const delta = Math.min((now - lastFrame) / 1000, 1 / 30)
         lastFrame = now
@@ -486,13 +483,19 @@ export function animateGraphic(
             introStart = -1
             isBusy = true
         }
-        if (isBusy) frameId = requestAnimationFrame(frame)
+        if (!isBusy) sleep()
     }
 
+    // Drawn on GSAP's ticker, like everything else that moves, while there's something to draw.
     const wake = () => {
-        if (frameId) return
+        if (isRunning) return
+        isRunning = true
         lastFrame = performance.now()
-        frameId = requestAnimationFrame(frame)
+        gsap.ticker.add(frame)
+    }
+    const sleep = () => {
+        isRunning = false
+        gsap.ticker.remove(frame)
     }
 
     const setCardActive = (isActive: boolean) => () => {
@@ -522,7 +525,7 @@ export function animateGraphic(
         wake()
     }
     const onContextLost = () => {
-        cancelAnimationFrame(frameId)
+        sleep()
         callbacks.onContextLost()
     }
 
@@ -562,7 +565,7 @@ export function animateGraphic(
     viewport.observe(host)
 
     return () => {
-        cancelAnimationFrame(frameId)
+        sleep()
         resize.disconnect()
         viewport.disconnect()
         host.removeEventListener("pointermove", onPointerMove)

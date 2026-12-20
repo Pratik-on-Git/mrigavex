@@ -3,6 +3,7 @@
 import Image from "next/image"
 import { useEffect, useRef } from "react"
 import type { ParticleStyle } from "@/lib/content/home"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { BEHAVIOURS } from "./behaviours"
 import { animateGraphic, parseGraphic } from "./engine"
 
@@ -15,7 +16,7 @@ export default function ParticleGraphic({ src, behaviour }: { src: string; behav
 
     useEffect(() => {
         const host = hostRef.current
-        if (!host || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        if (!host || prefersReducedMotion()) return
 
         const request = new AbortController()
         let undo: (() => void) | undefined

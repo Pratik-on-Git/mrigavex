@@ -36,12 +36,13 @@ then adapt it to TypeScript + Next 16.
 app/
   layout.tsx, globals.css, not-found.tsx, error.tsx, robots.ts, sitemap.ts
   (root)/(website)/page.tsx + layout.tsx (Header/Footer)   ← the whole public site
+  (root)/(website)/template.tsx (page transition), [...missing]/page.tsx + not-found.tsx (the public 404)
   (root)/(admin)/admin/{dashboard,leads,leads/details/[id],trash,settings,[...missing]}/page.tsx + layout.tsx + not-found.tsx
   (root)/auth/login/page.tsx + layout.tsx           ← no register / forgot-password, by design
   api/auth/{login,verify-otp,resend-otp,logout,logout-all,me,change-password}/route.ts
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
-components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse
+components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse, Spinner, LoadingBar, PageTransition, whenSeen
 components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
@@ -79,7 +80,7 @@ proxy.ts
 - **Two grids:** behaviours and springs run in JavaScript on a coarse motion grid (`NODE`, 12 units), uploaded each frame as a small texture. The GPU interpolates it for about 131,000 particles (`PARTICLE`, 2 units, about 1 CSS px on desktop) and adds each one's random stray and sparkle. This holds 16.7ms with about 2.2ms of script. Springs per particle in JavaScript already cost 7ms at 5 units, so make particles smaller here, not by adding JavaScript work per particle. Setup costs about 100 to 130ms per card, once, as it nears the viewport.
 - **Pixel rules (don't break these):** particles copy a coverage texture rasterised at the canvas's device resolution, 1:1, to whole device pixels. The vertical scale comes from the whole number of rows, which is how the browser stretches the `<img>`. The canvas covers its box (`max(100cqw, 100cqh × ratio)`, because Expertise crops top and bottom and Vision's square cards crop the sides) and is centred by layout on the host, not cropped by `preserveAspectRatio`, or it lands a device pixel off the image and blurs at 1×. `DEAD_ZONE` stops small offsets cracking solid areas with hairlines; `MAX_GLOW` keeps dots distinct when bright.
 - **Motion:** each card has its own intro (off-screen cards assemble on sight; ones already in view don't, or they'd flash), a continuous base animation while in view, and a hover field. Hovering or focusing a card also lifts its base animation (`ACTIVE_ENERGY`). A tap sends a ripple. Geometry constants in `behaviours.ts` are measured from each image, so re-measure them if the art changes.
-- **To verify:** the animation never rests on screen, so to compare with the static file let the canvas settle off screen, freeze `requestAnimationFrame`, scroll back and screenshot. That needs `preserveDrawingBuffer`, forced from the test by wrapping `getContext`. Puppeteer's `clip` is in page coordinates, and an element screenshot resizes the viewport, which fires a false `pointerleave`. To catch mid-animation frames, slow `performance.now` from the test.
+- **To verify:** the animation never rests on screen, so to compare with the static file let the canvas settle off screen, freeze `requestAnimationFrame` (GSAP's ticker, which runs the loop, uses it), scroll back and screenshot. That needs `preserveDrawingBuffer`, forced from the test by wrapping `getContext`. Puppeteer's `clip` is in page coordinates, and an element screenshot resizes the viewport, which fires a false `pointerleave`. To catch mid-animation frames, slow `performance.now` from the test.
 
 ## Vision background (coded gradient)
 
@@ -93,25 +94,36 @@ proxy.ts
 ## Insights (Blogs / Events)
 
 - `home/Insights.tsx` (section, background) → `home/insights/InsightsTabs.tsx` (heading, tab switch) → `InsightsCarousel.tsx`. Cards come from `insights.tabs` in `lib/content/home.ts`; dots, arrows and looping follow the number of entries.
-- The carousel is a native horizontal scroller with scroll snap. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
+- The carousel is a native horizontal scroller with scroll snap. Arrows and dots glide with a Lenis instance of its own, which ignores wheels and touch. Snapping is off during a glide, or the browser pulls each step to a card. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
 - The row is as wide as the screen, with the column's margins as padding, so cards bleed off both sides. Until it first moves, `data-start` hides the copies in the left margin, to match the design. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
 
 ## Motion components (`components/motion/`)
 
-- Small, take props, know nothing about leads or page copy, and need no animation library. Each one handles reduced motion itself: the global rule in `globals.css` covers neither JavaScript animations nor delays.
-- `Odometer` (stat cards, sidebar badge, the figures in the Perspective proof row): a CSS transition. Rolls up from 0 with `@starting-style`, then between values; `trigger="view"` waits until it's scrolled to. Screen readers get an `sr-only` number.
-- `DrawnCheck` (contact form success, password changed toast): lucide's CircleCheck shapes with the `animate-draw` keyframes. Fully drawn without the animation.
-- `ScrambleText` (first line of the Perspective headline, the lead reference): the real text stays in the page and holds the space. The letters are drawn at positions measured from it, because laying them out again loses the kerning and wrapped the headline. Text that's already on screen at load doesn't scramble. Not for gradient-filled text, so not the hero.
+- **Everything that animates uses GSAP, and everything that scrolls uses Lenis** (the client's decision). Still CSS: hover and focus states, and the shadcn overlays in `components/ui`, because Base UI waits for their CSS animations before it closes them. The WebGL graphics keep their own springs and shaders, on `gsap.ticker`.
+- Small, take props, and know nothing about leads or page copy. Each one handles reduced motion itself: the global rule in `globals.css` covers neither JavaScript animations nor delays, so ask `prefersReducedMotion()` (`lib/reducedMotion.ts`).
+- `Odometer` (stat cards, sidebar badge, the figures in the Perspective proof row): GSAP moves each digit's strip through `--digit`. Rolls up from 0 when it appears, then between values; `trigger="view"` waits until it's scrolled to (`whenSeen`). Takes the same width as plain text, so the design's spacing holds. Screen readers get an `sr-only` number.
+- `DrawnCheck` (contact form success, password changed toast): lucide's CircleCheck shapes. Fully drawn without the animation. GSAP rounds lengths to whole pixels, and these lines are 1 long, so the tweens need `autoRound: false`.
+- `ScrambleText` (first line of the Perspective headline, the lead reference): the real text stays in the page and holds the space. The letters are drawn at positions measured from it, because laying them out again loses the kerning and wrapped the headline. Not for gradient-filled text, so not the hero.
+- `whenSeen` (both of the above, on scroll): registers GSAP's ScrollTrigger and plays an effect once, from either direction, when the element passes 88% of the screen. Already on screen at load: no effect. A link that jumps past it doesn't use it up. Reuse it for new scroll effects. ScrollTrigger follows the native scroll events Lenis makes, so it needs no wiring.
 - `Collapse` (lead rows): for table rows, `p-0` on the cells and a `Collapse` with the padding in each. `LeadsTable.foldAway` folds only after the server confirms, waits `COLLAPSE_MS`, refetches, then forgets the ids; without that last step a restored lead would stay folded.
 - Agreed next, not built: swipe actions on the phone lead cards, and an admin-only dark mode toggle that spreads from the button. The public site stays in its Figma colours.
+
+## Page transitions ("Color stack")
+
+- The old page shrinks back and dims while the new one slides up over it. The header stays still, then the title and the text after it rise in. Today it plays between the 404 and the home page; new public pages get it from `(website)/template.tsx`.
+- A link opts in with `transitionTypes={PAGE_FORWARD}`, or `PAGE_BACK` for "Back to …" links (`lib/pageTransitions.ts`). Links without one switch instantly, and so do the browser's Back and Forward (React skips them). Links to home page sections use `SectionLink`: it glides on the home page and navigates from any other.
+- `PageTransition` sits beside the page's content, not around it, so the browser animates the whole screen. The keyframes are in `globals.css` and GSAP moves them along through `currentTime`, because it can't select `::view-transition` pseudo-elements.
+- `view-transition-name: root` on `<html>` in `app/layout.tsx` looks redundant but isn't: without it React hides that layer, and the page changes with no movement while the timings still look right. Puppeteer screenshots don't show the layer either, so check it with a CDP screencast.
+- The public 404 is a catch-all page. Next always reloads the site when leaving its own (`app/not-found.tsx`). `notFound()` sits in a `<Suspense>` next to the content: on its own it sends an empty page that only JavaScript fills in.
+- `HeaderNav` stays mounted between pages, so its scroll-spy looks the sections up again for each one.
 
 ## Smooth scrolling (Lenis 1.3.27)
 
 - One global instance: `components/Application/LenisProvider.tsx` (`<ReactLenis root>` in `app/layout.tsx`, so public site, auth and admin). Read it with `useLenis()`; for programmatic scrolling use `lenis.scrollTo(target)` — never `scrollTo({ behavior: "smooth" })` or CSS `scroll-behavior: smooth`.
-- Options (module constant; the React adapter rebuilds the instance if options change): `autoRaf`, `anchors` (honours `scroll-margin-top`, so the global `[id] { scroll-margin-top: 5.5rem }` clears the sticky header), `allowNestedScroll` (sidebar, sheets, dialogs, tables, textareas scroll natively), `stopInertiaOnNavigate`, `respectReducedMotion`, `syncTouch: false` (touch stays native), `autoToggle: false`.
+- Options (module constant; the React adapter rebuilds the instance if options change): `lerp` 0.07 (the default is 0.1; the client wanted it smoother), `autoRaf: false` because `FrameLoop` runs it and counts a frame as 33ms at most (a slow one used to make links jump), `anchors` (1.6s, easing in and out; honours `scroll-margin-top`, so the global `[id] { scroll-margin-top: 5.5rem }` clears the sticky header), `allowNestedScroll` (sidebar, sheets, dialogs, tables, textareas scroll natively), `stopInertiaOnNavigate`, `respectReducedMotion`, `syncTouch: false` (touch stays native), `autoToggle: false`.
 - **Overlays:** `ScrollLockSync` watches `<html>`/`<body>` and pauses Lenis whenever anything locks page scroll (Base UI sets `overflow-y: hidden` on `<html>`), resuming when it unlocks. Chosen over `autoToggle`, which needs `transition-behavior` (Safari ≥ 17.4/Firefox ≥ 129) and writes inline `overflow` that fights Base UI's lock.
 - **Navigation:** `RouteSync` drops an in-flight glide on pathname change (layout effect, before paint) and on `popstate`, so Next's scroll-to-top and the browser's back/forward restoration win. Query-only changes are untouched.
-- **Same-page `#hash` links must be plain `<a>`** (see `TopicLink`), not `<Link>` — Next's own instant hash scroll would fight the glide. Skip-link targets (`main#main-content`, `main#admin-content`) have `tabIndex={-1}`.
+- **Same-page `#hash` links must be plain `<a>`** (see `TopicLink` and `SectionLink`), not `<Link>` — Next's own instant hash scroll would fight the glide. Skip-link targets (`main#main-content`, `main#admin-content`) have `tabIndex={-1}`.
 - Lenis CSS lives in `app/globals.css` (copied from `lenis/dist/lenis.css`, minus the `.lenis-stopped { overflow: clip }` self-lock and the autoToggle transition — keep in sync on upgrades). Lenis sets `html { height: auto }`, so full-height layouts use `min-h-svh`, not `min-h-full`.
 - Scrollable areas that must never be smoothed can opt out with `data-lenis-prevent` (or `-wheel`/`-touch`/`-vertical`/`-horizontal`).
 - Verified end to end (19 checks: glide, overlay pause/resume, mid-glide link/back navigation, anchors + header offset + hash + focus, reduced motion, nested scroll, short pages, phone overflow, console) — see Visual verification for the method.

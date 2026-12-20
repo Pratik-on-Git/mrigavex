@@ -1,20 +1,48 @@
 "use client"
 
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { Tabs } from "@base-ui/react/tabs"
+import { gsap } from "gsap"
 import type { HOME_CONTENT } from "@/lib/content/home"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
 import InsightsCarousel from "./InsightsCarousel"
+
+// What a newly opened tab shows, rising into place. Not on page load, when it's already there.
+function Reveal({ animate, children }: { animate: boolean; children: ReactNode }) {
+    const ref = useRef<HTMLDivElement>(null)
+    const animateOnMount = useRef(animate)
+
+    useLayoutEffect(() => {
+        if (!animateOnMount.current || prefersReducedMotion()) return
+        const tween = gsap.from(ref.current, { y: 24, opacity: 0, duration: 0.7, ease: "expo.out", clearProps: "transform,opacity" })
+        return () => {
+            tween.revert()
+        }
+    }, [])
+
+    return <div ref={ref}>{children}</div>
+}
 
 // The heading, the Blogs / Events switch, and the chosen tab's cards. The small label
 // above the heading names the open tab.
 export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT.insights }) {
     const { tabs, title, intro } = content
     const [open, setOpen] = useState(tabs[0].id)
+    const [switched, setSwitched] = useState(false)
+    const pillRef = useRef<HTMLSpanElement>(null)
     const index = tabs.findIndex((tab) => tab.id === open)
 
+    // The tabs are equal columns, so the pill moves by whole widths of itself.
+    useLayoutEffect(() => {
+        gsap.to(pillRef.current, { xPercent: index * 100, duration: prefersReducedMotion() ? 0 : 0.6, ease: "expo.out", overwrite: true })
+    }, [index])
+
     return (
-        <Tabs.Root value={open} onValueChange={(value) => setOpen(value)}>
+        <Tabs.Root value={open} onValueChange={(value) => {
+                setOpen(value)
+                setSwitched(true)
+            }}>
             <div className="grid gap-y-10 lg:grid-cols-[1fr_auto] lg:gap-x-5 lg:gap-y-[50px]">
                 <p className="text-xs font-medium text-mx-lilac uppercase [text-box:trim-both_cap_alphabetic]">{tabs[index].label}</p>
 
@@ -29,12 +57,7 @@ export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT
                     aria-label="Show"
                     className="relative grid h-14 w-full max-w-[311px] auto-cols-fr grid-flow-col rounded-full bg-[#F8F8F8] p-1 lg:col-start-2 lg:row-start-2 lg:w-[311px] lg:self-end lg:justify-self-end"
                 >
-                    {/* The tabs are equal columns, so the pill moves by whole widths of itself. */}
-                    <span
-                        aria-hidden
-                        className="absolute inset-y-1 left-1 rounded-full bg-[#13127F] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-                        style={{ width: `calc((100% - 8px) / ${tabs.length})`, transform: `translateX(${index * 100}%)` }}
-                    />
+                    <span ref={pillRef} aria-hidden className="absolute inset-y-1 left-1 rounded-full bg-[#13127F]" style={{ width: `calc((100% - 8px) / ${tabs.length})` }} />
                     {tabs.map((tab) => (
                         <Tabs.Tab
                             key={tab.id}
@@ -56,12 +79,14 @@ export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT
             {tabs.map((tab) => (
                 // As tall as a row of cards with its controls, so the page below doesn't
                 // jump when a tab has nothing in it.
-                <Tabs.Panel key={tab.id} value={tab.id} className="mt-12 min-h-[365px] animate-in duration-500 outline-none fade-in slide-in-from-bottom-3 md:mt-[74px]">
-                    {tab.items.length > 0 ? (
-                        <InsightsCarousel label={tab.label} items={tab.items} />
-                    ) : (
-                        <p className="max-w-[458px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{tab.empty}</p>
-                    )}
+                <Tabs.Panel key={tab.id} value={tab.id} className="mt-12 min-h-[365px] outline-none md:mt-[74px]">
+                    <Reveal animate={switched}>
+                        {tab.items.length > 0 ? (
+                            <InsightsCarousel label={tab.label} items={tab.items} />
+                        ) : (
+                            <p className="max-w-[458px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{tab.empty}</p>
+                        )}
+                    </Reveal>
                 </Tabs.Panel>
             ))}
         </Tabs.Root>

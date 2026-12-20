@@ -4,9 +4,10 @@ import { Suspense, useState, type ReactNode } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
-import { ExternalLinkIcon, Loader2Icon, LogOutIcon, MenuIcon } from "lucide-react"
+import { ExternalLinkIcon, LogOutIcon, MenuIcon } from "lucide-react"
 import Odometer from "@/components/motion/Odometer"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import Spinner from "@/components/motion/Spinner"
 import { QUERY_KEYS, fetchMe, fetchStats } from "@/lib/adminQueries"
 import { adminNavItems } from "@/lib/adminSidebarMenu"
 import { SITE } from "@/lib/site"
@@ -160,7 +161,7 @@ function AccountBox() {
                     disabled={signingOut}
                     className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-60"
                 >
-                    {signingOut ? <Loader2Icon className="size-3.5 animate-spin" aria-hidden /> : <LogOutIcon className="size-3.5" aria-hidden />}
+                    {signingOut ? <Spinner className="size-3.5" /> : <LogOutIcon className="size-3.5" aria-hidden />}
                     Sign out
                 </button>
             </div>

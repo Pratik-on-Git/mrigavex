@@ -10,7 +10,6 @@ import {
     ChevronRightIcon,
     DownloadIcon,
     InboxIcon,
-    Loader2Icon,
     MailIcon,
     MailOpenIcon,
     SearchIcon,
@@ -30,6 +29,8 @@ import { Input } from "@/components/ui/input"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import LoadingBar from "@/components/motion/LoadingBar"
+import Spinner from "@/components/motion/Spinner"
 import useDebounce from "@/hooks/useDebounce"
 import { QUERY_KEYS, fetchLeads, type LeadDTO } from "@/lib/adminQueries"
 import { ApiError, adminFetch } from "@/lib/apiClient"
@@ -277,7 +278,7 @@ export default function LeadsTable({ view }: { view: View }) {
                             className="bg-background pl-8"
                         />
                         {isFetching && search.trim() !== urlQ && (
-                            <Loader2Icon className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 animate-spin text-muted-foreground" aria-hidden />
+                            <Spinner className="absolute top-1/2 right-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                         )}
                     </div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex lg:flex-1">
@@ -317,7 +318,7 @@ export default function LeadsTable({ view }: { view: View }) {
                             </Button>
                         )}
                         <Button variant="outline" className="bg-background" disabled={exporting || !data?.total} onClick={exportCsv}>
-                            {exporting ? <Loader2Icon className="animate-spin" /> : <DownloadIcon />} Export CSV
+                            {exporting ? <Spinner /> : <DownloadIcon />} Export CSV
                         </Button>
                     </div>
                 </div>
@@ -325,7 +326,7 @@ export default function LeadsTable({ view }: { view: View }) {
 
             <div className="relative overflow-hidden rounded-xl border border-border bg-background">
                 {/* Thin progress bar while a page/filter change loads. */}
-                {isFetching && !isPending && <div className="absolute inset-x-0 top-0 h-0.5 animate-pulse bg-foreground/60" aria-hidden />}
+                {isFetching && !isPending && <LoadingBar className="absolute inset-x-0 top-0" />}
 
                 {isPending ? (
                     <div className="divide-y divide-border">

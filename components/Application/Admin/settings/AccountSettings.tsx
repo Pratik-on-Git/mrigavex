@@ -4,7 +4,7 @@ import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { Loader2Icon, LogOutIcon } from "lucide-react"
+import { LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
 import type { z } from "zod"
 import ConfirmDialog from "@/components/Application/Admin/ConfirmDialog"
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
+import Spinner from "@/components/motion/Spinner"
 import { QUERY_KEYS, fetchMe } from "@/lib/adminQueries"
 import { ApiError, adminFetch } from "@/lib/apiClient"
 import { formatDateTime } from "@/lib/format"
@@ -119,7 +120,7 @@ function ChangePasswordForm() {
                         </p>
                     )}
                     <Button type="submit" disabled={formState.isSubmitting} className="w-full sm:w-auto">
-                        {formState.isSubmitting && <Loader2Icon className="animate-spin" />}
+                        {formState.isSubmitting && <Spinner />}
                         Change password
                     </Button>
                 </FieldGroup>

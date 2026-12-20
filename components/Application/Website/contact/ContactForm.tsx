@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CopyIcon, Loader2Icon } from "lucide-react"
+import { CopyIcon } from "lucide-react"
 import { toast } from "sonner"
 import DrawnCheck from "@/components/motion/DrawnCheck"
 import ScrambleText from "@/components/motion/ScrambleText"
+import Spinner from "@/components/motion/Spinner"
 import { ApiError, apiFetch } from "@/lib/apiClient"
 import { LEAD_LIMITS, SOURCE_DEFAULT_TYPE, inquiryLabel, isLeadSource, type LeadSource } from "@/lib/leadConfig"
 import { cn } from "@/lib/utils"
@@ -253,7 +254,7 @@ const ContactForm = () => {
                 disabled={submitting}
                 className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-white font-medium text-mx-navy transition-colors hover:bg-mx-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70"
             >
-                {submitting && <Loader2Icon className="size-4 animate-spin" aria-hidden />}
+                {submitting && <Spinner className="size-4" />}
                 {submitting ? "Sending…" : "Send us an email"}
             </button>
         </form>

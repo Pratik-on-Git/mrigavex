@@ -14,11 +14,17 @@ import type { LenisOptions } from "lenis"
 // Defined once at module level: <ReactLenis> rebuilds the instance whenever
 // the serialised options change, so they must be stable.
 const LENIS_OPTIONS: LenisOptions = {
-    autoRaf: true,
+    // FrameLoop below runs the frames instead.
+    autoRaf: false,
+    // How much of the remaining distance each frame covers (Lenis' default is
+    // 0.1). Lower glides for longer, but too low feels like the page lags.
+    lerp: 0.07,
     // Same-page #links scroll smoothly and honour CSS scroll-margin-top, so
     // the global `[id] { scroll-margin-top }` keeps targets below the sticky
-    // header. Use plain <a href="#id"> for these (see PageHero), not <Link>.
-    anchors: true,
+    // header. Use plain <a href="#id"> for these (see TopicLink), not <Link>.
+    // They start and stop gently: with lerp, a link to the far end of the page
+    // would leave at full speed, hundreds of pixels in the first frame.
+    anchors: { duration: 1.6, easing: (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2) },
     // Scrollable children (admin sidebar, sheets, dialogs, tables, menus,
     // textareas) scroll natively instead of moving the page.
     allowNestedScroll: true,
@@ -35,6 +41,7 @@ const LENIS_OPTIONS: LenisOptions = {
 export default function LenisProvider({ children }: { children: ReactNode }) {
     return (
         <ReactLenis root options={LENIS_OPTIONS}>
+            <FrameLoop />
             <ScrollLockSync />
             {/* usePathname is request data under Cache Components → Suspense. */}
             <Suspense fallback={null}>
@@ -43,6 +50,31 @@ export default function LenisProvider({ children }: { children: ReactNode }) {
             {children}
         </ReactLenis>
     )
+}
+
+// ── Frames ────────────────────────────────────────────────────────────
+// Lenis' own loop (autoRaf) moves by however long the last frame took, so a slow
+// one makes the page jump. The card graphics cause a few, setting up as they near
+// the screen. Here a frame counts for 33ms at most, so the glide holds up instead.
+const LONGEST_FRAME_MS = 33
+
+function FrameLoop() {
+    const lenis = useLenis()
+
+    useEffect(() => {
+        if (!lenis) return
+        let previous = performance.now()
+        let clock = previous
+        let frame = requestAnimationFrame(function loop(now) {
+            clock += Math.min(Math.max(now - previous, 0), LONGEST_FRAME_MS)
+            previous = now
+            lenis.raf(clock)
+            frame = requestAnimationFrame(loop)
+        })
+        return () => cancelAnimationFrame(frame)
+    }, [lenis])
+
+    return null
 }
 
 // ── Modals, sheets, menus ─────────────────────────────────────────────

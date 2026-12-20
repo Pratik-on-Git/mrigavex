@@ -1,6 +1,5 @@
 "use client"
 
-import { Loader2Icon } from "lucide-react"
 import {
     AlertDialog,
     AlertDialogCancel,
@@ -11,6 +10,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import Spinner from "@/components/motion/Spinner"
 
 type ConfirmDialogProps = {
     open: boolean
@@ -35,7 +35,7 @@ const ConfirmDialog = ({ open, onOpenChange, title, description, confirmLabel, d
             <AlertDialogFooter>
                 <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
                 <Button variant={destructive ? "destructive" : "default"} disabled={pending} onClick={onConfirm}>
-                    {pending && <Loader2Icon className="animate-spin" aria-hidden />}
+                    {pending && <Spinner />}
                     {confirmLabel}
                 </Button>
             </AlertDialogFooter>

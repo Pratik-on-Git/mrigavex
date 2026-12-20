@@ -1,8 +1,11 @@
 "use client"
 
 import { useLayoutEffect, useRef, useState } from "react"
+import { gsap } from "gsap"
+import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
 import { scramble } from "./scramble"
+import { whenSeen } from "./whenSeen"
 
 const TICK_MS = 45
 
@@ -46,44 +49,39 @@ export default function ScrambleText({ text, trigger = "view", duration = 900, c
     // Before paint, so the real text doesn't flash first.
     useLayoutEffect(() => {
         const element = ref.current
-        if (!element || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        if (!element || prefersReducedMotion()) return
 
-        let timer = 0
+        let tween: gsap.core.Tween | undefined
         const play = () => {
-            const start = performance.now()
             const slots = measure(element)
             setFrame({ slots, letters: scramble(text, 0) })
-            timer = window.setInterval(() => {
-                const progress = (performance.now() - start) / duration
-                if (progress >= 1) window.clearInterval(timer)
-                setFrame(progress >= 1 ? null : { slots, letters: scramble(text, progress) })
-            }, TICK_MS)
+            // In steps, because letters that changed on every frame would only be a blur.
+            const state = { progress: 0 }
+            let shown = 0
+            tween = gsap.to(state, {
+                progress: 1,
+                duration: duration / 1000,
+                ease: `steps(${Math.max(1, Math.round(duration / TICK_MS))})`,
+                onUpdate: () => {
+                    if (state.progress === shown) return
+                    shown = state.progress
+                    setFrame(shown >= 1 ? null : { slots, letters: scramble(text, shown) })
+                },
+            })
         }
 
         if (trigger === "mount") {
             play()
-            return () => window.clearInterval(timer)
+            return () => {
+                tween?.kill()
+            }
         }
 
-        let waiting = false
-        const observer = new IntersectionObserver(
-            ([entry]) => {
-                if (entry.isIntersecting) {
-                    observer.disconnect()
-                    // Measured again, in case the window was resized while it waited.
-                    if (waiting) play()
-                } else if (!waiting) {
-                    waiting = true
-                    setFrame({ slots: measure(element), letters: scramble(text, 0) })
-                }
-            },
-            // A little way up the screen, so it's seen from the start.
-            { rootMargin: "0px 0px -12% 0px" }
-        )
-        observer.observe(element)
+        // Playing measures again, in case the window was resized while it waited.
+        const stop = whenSeen(element, { onWait: () => setFrame({ slots: measure(element), letters: scramble(text, 0) }), onSeen: play })
         return () => {
-            observer.disconnect()
-            window.clearInterval(timer)
+            stop()
+            tween?.kill()
             setFrame(null)
         }
     }, [text, trigger, duration])

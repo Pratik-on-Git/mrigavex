@@ -1,3 +1,5 @@
+import { gsap } from "gsap"
+
 // Draws the Vision backdrop's grid of colours in WebGL2 and sets it flowing. The canvas
 // starts as exactly the picture VisionBackdrop draws in SVG, and the motion grows from it.
 
@@ -151,7 +153,6 @@ export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement,
         strength: gl.getUniformLocation(program, "strength"),
     }
 
-    let frame = 0
     let previous = 0
     let seconds = 0
     let drawn = false
@@ -175,8 +176,8 @@ export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement,
         onFirstFrame()
     }
 
-    const tick = (now: number) => {
-        frame = requestAnimationFrame(tick)
+    const tick = () => {
+        const now = performance.now()
         // Time off screen or in a background tab doesn't count, so the motion carries on
         // from where it stopped instead of jumping.
         const elapsed = Math.min(Math.max(now - previous, 0), 100) / 1000
@@ -202,10 +203,10 @@ export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement,
     resize.observe(canvas)
 
     const visible = new IntersectionObserver(([entry]) => {
-        cancelAnimationFrame(frame)
+        gsap.ticker.remove(tick)
         if (!entry.isIntersecting) return
         previous = performance.now()
-        frame = requestAnimationFrame(tick)
+        gsap.ticker.add(tick)
     })
     visible.observe(canvas)
 
@@ -226,7 +227,7 @@ export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement,
     section.addEventListener("pointerleave", onPointerLeave)
 
     const stop = () => {
-        cancelAnimationFrame(frame)
+        gsap.ticker.remove(tick)
         resize.disconnect()
         visible.disconnect()
         section.removeEventListener("pointermove", onPointerMove)

@@ -9,7 +9,6 @@ import {
     ArrowLeftIcon,
     CopyIcon,
     FileQuestionIcon,
-    Loader2Icon,
     MailIcon,
     MessageCircleIcon,
     PhoneIcon,
@@ -25,6 +24,7 @@ import { Button, buttonVariants } from "@/components/ui/button"
 import { NativeSelect } from "@/components/ui/native-select"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import Spinner from "@/components/motion/Spinner"
 import useUnsavedChanges from "@/hooks/useUnsavedChanges"
 import { QUERY_KEYS, fetchLead, type LeadDTO } from "@/lib/adminQueries"
 import { ApiError, adminFetch } from "@/lib/apiClient"
@@ -254,7 +254,7 @@ function LeadView({ lead, crumbs }: { lead: LeadDTO; crumbs: { href?: string; la
 
                             <div className="flex flex-wrap items-center gap-2">
                                 <Button disabled={!dirty || save.isPending || notes.length > LEAD_LIMITS.notesMax} onClick={() => save.mutate()}>
-                                    {save.isPending && <Loader2Icon className="animate-spin" />}
+                                    {save.isPending && <Spinner />}
                                     Save changes
                                 </Button>
                                 {dirty && (
