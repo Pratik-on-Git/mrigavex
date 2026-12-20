@@ -1,4 +1,5 @@
 import { HOME_CONTENT } from "@/lib/content/home"
+import Odometer from "@/components/motion/Odometer"
 import ScrambleText from "@/components/motion/ScrambleText"
 import { LOGO_PATH } from "../Logo"
 
@@ -43,7 +44,7 @@ export default function Perspective() {
                     {perspective.proof.map((point) => (
                         <div key={point.value} className="flex items-center gap-[18px]">
                             <dt className="flex shrink-0 items-center gap-1 text-[43.2px] leading-[43px] text-mx-periwinkle">
-                                {point.value}
+                                {/^\d+$/.test(point.value) ? <Odometer value={Number(point.value)} trigger="view" duration={1400} /> : point.value}
                                 {point.suffix && <span className="text-[25.6px]">{point.suffix}</span>}
                             </dt>
                             <dd className="text-xs leading-4 text-mx-slate">{point.label}</dd>

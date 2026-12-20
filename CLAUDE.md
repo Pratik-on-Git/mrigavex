@@ -99,7 +99,7 @@ proxy.ts
 ## Motion components (`components/motion/`)
 
 - Small, take props, know nothing about leads or page copy, and need no animation library. Each one handles reduced motion itself: the global rule in `globals.css` covers neither JavaScript animations nor delays.
-- `Odometer` (stat cards, sidebar badge): CSS only. Rolls up from 0 with `@starting-style`, then between values. Screen readers get an `sr-only` number.
+- `Odometer` (stat cards, sidebar badge, the figures in the Perspective proof row): a CSS transition. Rolls up from 0 with `@starting-style`, then between values; `trigger="view"` waits until it's scrolled to. Screen readers get an `sr-only` number.
 - `DrawnCheck` (contact form success, password changed toast): lucide's CircleCheck shapes with the `animate-draw` keyframes. Fully drawn without the animation.
 - `ScrambleText` (first line of the Perspective headline, the lead reference): the real text stays in the page and holds the space. The letters are drawn at positions measured from it, because laying them out again loses the kerning and wrapped the headline. Text that's already on screen at load doesn't scramble. Not for gradient-filled text, so not the hero.
 - `Collapse` (lead rows): for table rows, `p-0` on the cells and a `Collapse` with the padding in each. `LeadsTable.foldAway` folds only after the server confirms, waits `COLLAPSE_MS`, refetches, then forgets the ids; without that last step a restored lead would stay folded.
