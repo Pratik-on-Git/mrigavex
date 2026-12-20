@@ -92,8 +92,8 @@ proxy.ts
 ## Insights (Blogs / Events)
 
 - `home/Insights.tsx` (section, background) → `home/insights/InsightsTabs.tsx` (heading, tab switch) → `InsightsCarousel.tsx`. Cards come from `insights.tabs` in `lib/content/home.ts`; dots, arrows and looping follow the number of entries.
-- The carousel is a native horizontal scroller with scroll snap. From 4 cards it loops: `aria-hidden` copies follow the real cards, and at rest on a copy the row jumps back one set. With fewer it stops at the ends, and the controls hide if everything fits.
-- The row starts at the column's left edge and bleeds to the screen's right edge. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
+- The carousel is a native horizontal scroller with scroll snap. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
+- The row is as wide as the screen, with the column's margins as padding, so cards bleed off both sides. Until it first moves, `data-start` hides the copies in the left margin, to match the design. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
 
 ## Smooth scrolling (Lenis 1.3.27)
 

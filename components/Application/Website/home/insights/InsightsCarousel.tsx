@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import type { InsightItem } from "@/lib/content/home"
 import { cn } from "@/lib/utils"
 
@@ -21,9 +21,9 @@ function Chevron({ className }: { className?: string }) {
 }
 
 // A row of cards that scrolls natively, so swiping, trackpads and arrow keys just work,
-// and bleeds off the right of the screen. With enough cards it loops: copies follow the
-// real ones, and once the row rests on a copy it's moved back by exactly one set, which
-// looks the same.
+// and runs the full width of the screen. With enough cards it loops: there are copies on
+// both sides of the real ones, and once the row rests on a copy it's moved by whole sets
+// back to the real ones, which looks the same.
 export default function InsightsCarousel({ label, items }: { label: string; items: InsightItem[] }) {
     const trackRef = useRef<HTMLUListElement>(null)
     // Where a click is taking the row, so that quick clicks add up instead of each
@@ -34,13 +34,25 @@ export default function InsightsCarousel({ label, items }: { label: string; item
 
     const count = items.length
     const loops = count >= LOOP_FROM
-    const cards = loops ? Array.from({ length: count * (1 + Math.ceil(EXTRA_CARDS / count)) }, (_, i) => items[i % count]) : items
+    // The row rests on the second set, so there are always cards to its left as well.
+    const home = loops ? count : 0
+    const cards = loops ? Array.from({ length: count * (2 + Math.ceil(EXTRA_CARDS / count)) }, (_, i) => items[i % count]) : items
 
     // From one card's left edge to the next.
     const pitchOf = (track: HTMLElement) => {
         const [first, second] = track.children as unknown as HTMLElement[]
         return second ? second.offsetLeft - first.offsetLeft : track.clientWidth
     }
+
+    // Moving to the second set doesn't show, because the sets are the same. Only the cards
+    // before it would, in the left margin, so data-start hides them until the row moves:
+    // the first view starts at the column, like the design.
+    useLayoutEffect(() => {
+        const track = trackRef.current
+        if (!track || !home) return
+        track.dataset.start = ""
+        track.scrollTo({ left: pitchOf(track) * home, behavior: "instant" })
+    }, [home])
 
     useEffect(() => {
         const track = trackRef.current
@@ -56,8 +68,8 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             if (goalRef.current && Math.abs(track.scrollLeft - goalRef.current.left) > 2) return waitForRest()
             goalRef.current = null
             const set = pitchOf(track) * count
-            const sets = Math.floor((track.scrollLeft + 1) / set)
-            if (loops && sets > 0) track.scrollTo({ left: track.scrollLeft - sets * set, behavior: "instant" })
+            const sets = Math.floor((track.scrollLeft + 1) / set) - 1
+            if (loops && sets !== 0) track.scrollTo({ left: track.scrollLeft - sets * set, behavior: "instant" })
         }
         const waitForRest = () => {
             window.clearTimeout(timer)
@@ -65,6 +77,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         }
         const onScroll = () => {
             waitForRest()
+            if (Math.abs(track.scrollLeft - pitchOf(track) * home) > 2) delete track.dataset.start
             if (goalRef.current) return
             const atEnd = track.scrollLeft >= track.scrollWidth - track.clientWidth - 1
             setIndex(!loops && atEnd ? count - 1 : Math.round(track.scrollLeft / pitchOf(track)) % count)
@@ -97,7 +110,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             takeovers.forEach((name) => track.removeEventListener(name, onTakeover))
             releases.forEach((name) => track.removeEventListener(name, onRelease))
         }
-    }, [count, loops])
+    }, [count, loops, home])
 
     const goTo = (next: (from: number) => number) => {
         const track = trackRef.current
@@ -106,11 +119,12 @@ export default function InsightsCarousel({ label, items }: { label: string; item
         const set = pitch * count
         let goal = next(goalRef.current?.card ?? Math.round(track.scrollLeft / pitch))
 
-        // Keeps the glide within the copies: a whole set either way looks the same.
-        if (loops && goal < 0) {
+        // Keeps the glide among the copies, with cards on both sides of it: a whole set either
+        // way looks the same.
+        if (loops && goal < count) {
             goal += count
             track.scrollTo({ left: track.scrollLeft + set, behavior: "instant" })
-        } else if (loops && goal >= count && track.scrollLeft >= set) {
+        } else if (loops && track.scrollLeft >= set * 2 - 1) {
             goal -= count
             track.scrollTo({ left: track.scrollLeft - set, behavior: "instant" })
         }
@@ -127,16 +141,17 @@ export default function InsightsCarousel({ label, items }: { label: string; item
     }
 
     return (
-        <div role="group" aria-roledescription="carousel" aria-label={label}>
+        <div role="group" aria-roledescription="carousel" aria-label={label} className="@container">
             <ul
                 ref={trackRef}
                 tabIndex={0}
                 aria-label={label}
-                // Out to the screen's right edge, whatever the column's margin is.
-                className="relative mr-[calc(50%-50vw)] flex snap-x snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
+                // The full width of the screen, with the column's margins as padding, so cards
+                // leave on the left the way they arrive on the right.
+                className="relative -mx-(--margin) flex snap-x scroll-px-(--margin) px-(--margin) [--margin:calc(50vw-50cqw)] data-start:[&>[data-lead]]:opacity-0 data-start:[&>[data-lead]]:transition-none snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
             >
                 {cards.map((item, i) => (
-                    <li key={i} aria-hidden={i >= count || undefined} className="flex min-h-[236px] w-[300px] max-w-[calc(100vw-40px)] flex-none snap-start flex-col">
+                    <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col transition-opacity duration-500">
                         <p className="text-xs leading-[18px] tracking-[1.45px] text-mx-teal uppercase">{item.category}</p>
                         <h3 className="mt-[13px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{item.title}</h3>
                         <p className="mt-[13px] leading-6 text-[#DCE1E7]">{item.summary}</p>
@@ -157,7 +172,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                                 type="button"
                                 aria-label={`Show ${item.title}`}
                                 aria-current={i === index || undefined}
-                                onClick={() => goTo(() => i)}
+                                onClick={() => goTo((from) => from - (from % count) + i)}
                                 // The dot is 8px; the pseudo-element makes the target taller and as wide as the gaps allow.
                                 className={cn(
                                     "relative h-2 cursor-pointer rounded-full transition-[width,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] before:absolute before:-inset-x-1 before:-inset-y-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac",
