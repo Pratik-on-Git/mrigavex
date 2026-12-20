@@ -5,6 +5,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
 import { ExternalLinkIcon, Loader2Icon, LogOutIcon, MenuIcon } from "lucide-react"
+import Odometer from "@/components/motion/Odometer"
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { QUERY_KEYS, fetchMe, fetchStats } from "@/lib/adminQueries"
 import { adminNavItems } from "@/lib/adminSidebarMenu"
@@ -117,7 +118,7 @@ function AdminNav({ pathname }: { pathname: string | null }) {
                                 {item.badge === "unread" && unread > 0 && (
                                     <span className="min-w-5 rounded-full bg-foreground px-1.5 text-center font-mono text-[11px] leading-5 text-background">
                                         <span className="sr-only">Unread: </span>
-                                        {unread > 99 ? "99+" : unread}
+                                        {unread > 99 ? "99+" : <Odometer value={unread} />}
                                     </span>
                                 )}
                             </Link>

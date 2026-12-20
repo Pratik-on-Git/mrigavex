@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import { useForm, useWatch } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { CheckCircle2Icon, CopyIcon, Loader2Icon } from "lucide-react"
+import { CopyIcon, Loader2Icon } from "lucide-react"
 import { toast } from "sonner"
+import DrawnCheck from "@/components/motion/DrawnCheck"
+import ScrambleText from "@/components/motion/ScrambleText"
 import { ApiError, apiFetch } from "@/lib/apiClient"
 import { LEAD_LIMITS, SOURCE_DEFAULT_TYPE, inquiryLabel, isLeadSource, type LeadSource } from "@/lib/leadConfig"
 import { cn } from "@/lib/utils"
@@ -125,14 +127,14 @@ const ContactForm = () => {
     if (ticketId) {
         return (
             <div className="mt-8 flex flex-col items-start gap-5 rounded-2xl border border-white/15 p-6 sm:p-8" role="status">
-                <CheckCircle2Icon className="size-8 text-mx-lilac" aria-hidden />
+                <DrawnCheck className="size-8 text-mx-lilac" />
                 <div>
                     <p className="text-2xl tracking-[-0.025em]">Message received.</p>
                     <p className="mt-2 text-mx-slate">Thank you for reaching out. You&apos;ll hear back by email soon.</p>
                 </div>
                 <div className="flex items-center gap-2 rounded-lg bg-white/10 px-3 py-2">
                     <span className="text-sm text-mx-slate">Reference</span>
-                    <span className="font-mono text-sm font-semibold">{ticketId}</span>
+                    <ScrambleText text={ticketId} trigger="mount" className="font-mono text-sm font-semibold" />
                     <button
                         type="button"
                         className="ml-1 rounded p-1 text-mx-slate hover:text-white"

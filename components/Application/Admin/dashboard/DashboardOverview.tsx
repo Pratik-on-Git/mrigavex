@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { ArrowRightIcon, InboxIcon, TriangleAlertIcon } from "lucide-react"
 import AdminEmptyState from "@/components/Application/Admin/AdminEmptyState"
 import LeadStatusBadge from "@/components/Application/Admin/leads/LeadStatusBadge"
+import Odometer from "@/components/motion/Odometer"
 import { Skeleton } from "@/components/ui/skeleton"
 import { QUERY_KEYS, fetchStats } from "@/lib/adminQueries"
 import { ApiError } from "@/lib/apiClient"
@@ -123,7 +124,9 @@ function StatCard({ label, value, note, href, emphasis }: { label: string; value
     const body = (
         <>
             <p className="text-sm text-muted-foreground">{label}</p>
-            <p className={cn("mt-2 font-mono text-3xl font-semibold tracking-tight", emphasis && "text-sky-600 dark:text-sky-400")}>{value.toLocaleString("en-GB")}</p>
+            <p className={cn("mt-2 font-mono text-3xl font-semibold tracking-tight", emphasis && "text-sky-600 dark:text-sky-400")}>
+                <Odometer value={value} />
+            </p>
             {note && <p className="mt-1 text-xs text-muted-foreground">{note}</p>}
         </>
     )

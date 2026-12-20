@@ -8,6 +8,7 @@ import { Loader2Icon, LogOutIcon } from "lucide-react"
 import { toast } from "sonner"
 import type { z } from "zod"
 import ConfirmDialog from "@/components/Application/Admin/ConfirmDialog"
+import DrawnCheck from "@/components/motion/DrawnCheck"
 import { Button } from "@/components/ui/button"
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -73,7 +74,7 @@ function ChangePasswordForm() {
         setFormError(null)
         try {
             const { message } = await adminFetch("/api/auth/change-password", { method: "PUT", body: values })
-            toast.success(message)
+            toast.success(message, { icon: <DrawnCheck className="size-4" /> })
             reset()
         } catch (error) {
             if (error instanceof ApiError && Object.keys(error.fields).length) {

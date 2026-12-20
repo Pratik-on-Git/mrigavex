@@ -41,6 +41,7 @@ app/
   api/auth/{login,verify-otp,resend-otp,logout,logout-all,me,change-password}/route.ts
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
+components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse
 components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
@@ -94,6 +95,15 @@ proxy.ts
 - `home/Insights.tsx` (section, background) → `home/insights/InsightsTabs.tsx` (heading, tab switch) → `InsightsCarousel.tsx`. Cards come from `insights.tabs` in `lib/content/home.ts`; dots, arrows and looping follow the number of entries.
 - The carousel is a native horizontal scroller with scroll snap. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
 - The row is as wide as the screen, with the column's margins as padding, so cards bleed off both sides. Until it first moves, `data-start` hides the copies in the left margin, to match the design. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
+
+## Motion components (`components/motion/`)
+
+- Small, take props, know nothing about leads or page copy, and need no animation library. Each one handles reduced motion itself: the global rule in `globals.css` covers neither JavaScript animations nor delays.
+- `Odometer` (stat cards, sidebar badge): CSS only. Rolls up from 0 with `@starting-style`, then between values. Screen readers get an `sr-only` number.
+- `DrawnCheck` (contact form success, password changed toast): lucide's CircleCheck shapes with the `animate-draw` keyframes. Fully drawn without the animation.
+- `ScrambleText` (first line of the Perspective headline, the lead reference): the real text stays in the page and holds the space. The letters are drawn at positions measured from it, because laying them out again loses the kerning and wrapped the headline. Text that's already on screen at load doesn't scramble. Not for gradient-filled text, so not the hero.
+- `Collapse` (lead rows): for table rows, `p-0` on the cells and a `Collapse` with the padding in each. `LeadsTable.foldAway` folds only after the server confirms, waits `COLLAPSE_MS`, refetches, then forgets the ids; without that last step a restored lead would stay folded.
+- Agreed next, not built: swipe actions on the phone lead cards, and an admin-only dark mode toggle that spreads from the button. The public site stays in its Figma colours.
 
 ## Smooth scrolling (Lenis 1.3.27)
 

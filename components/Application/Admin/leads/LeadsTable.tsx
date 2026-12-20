@@ -23,6 +23,7 @@ import { toast } from "sonner"
 import AdminEmptyState from "@/components/Application/Admin/AdminEmptyState"
 import ConfirmDialog from "@/components/Application/Admin/ConfirmDialog"
 import LeadStatusBadge from "@/components/Application/Admin/leads/LeadStatusBadge"
+import Collapse, { COLLAPSE_MS } from "@/components/motion/Collapse"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -42,6 +43,8 @@ type BulkAction = "read" | "unread" | "trash" | "restore" | "purge"
 
 const PAGE_SIZES = [10, 20, 50, 100]
 const EMPTY_SET: ReadonlySet<string> = new Set()
+// Actions that take the rows out of the list on screen.
+const REMOVES: ReadonlySet<BulkAction> = new Set(["trash", "restore", "purge"])
 // URL keys this table owns; anything else in the URL (e.g. ?trashof=) is kept.
 const FILTER_KEYS = ["q", "status", "type", "read", "sort"] as const
 
@@ -135,9 +138,12 @@ export default function LeadsTable({ view }: { view: View }) {
             const base = current.key === query ? current.ids : EMPTY_SET
             return { key: query, ids: typeof update === "function" ? update(base) : update }
         })
+    // Rows folding away. They stay in the data until the list has been fetched without them.
+    const [leaving, setLeaving] = useState<ReadonlySet<string>>(EMPTY_SET)
     const items = data?.items ?? []
-    const allSelected = items.length > 0 && items.every((lead) => selected.has(lead._id))
-    const someSelected = !allSelected && items.some((lead) => selected.has(lead._id))
+    const selectable = items.filter((lead) => !leaving.has(lead._id))
+    const allSelected = selectable.length > 0 && selectable.every((lead) => selected.has(lead._id))
+    const someSelected = !allSelected && selectable.some((lead) => selected.has(lead._id))
 
     const toggle = (id: string, checked: boolean) =>
         setSelected((current) => {
@@ -149,28 +155,39 @@ export default function LeadsTable({ view }: { view: View }) {
 
     const [confirm, setConfirm] = useState<BulkAction | null>(null)
 
+    // Fetching at once would swap the list halfway through the fold.
+    const foldAway = async (ids: string[]) => {
+        setLeaving((current) => new Set([...current, ...ids]))
+        await new Promise((resolve) => window.setTimeout(resolve, COLLAPSE_MS))
+        await queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leads })
+        // Forgotten afterwards, so a lead that's restored later shows up again.
+        setLeaving((current) => new Set([...current].filter((id) => !ids.includes(id))))
+    }
+
     const bulk = useMutation({
-        mutationFn: async (action: BulkAction) => {
-            const ids = [...selected].slice(0, LEAD_LIMITS.bulkMax)
+        mutationFn: async ({ action, ids }: { action: BulkAction; ids: string[] }) => {
             if (action === "read" || action === "unread") return adminFetch("/api/lead/mark-read", { method: "PUT", body: { ids, isRead: action === "read" } })
             if (action === "trash") return adminFetch("/api/lead/delete", { method: "PUT", body: { ids, deleteType: "SD" } })
             if (action === "restore") return adminFetch("/api/lead/delete", { method: "PUT", body: { ids, deleteType: "RSD" } })
             return adminFetch("/api/lead/delete", { method: "DELETE", body: { ids, deleteType: "PD" } })
         },
-        onSuccess: (result) => {
+        onSuccess: (result, { action, ids }) => {
+            // Only once the server has agreed, so a failed delete never looks done.
+            if (REMOVES.has(action)) void foldAway(ids)
             toast.success(result.message)
             setSelected(new Set())
             setConfirm(null)
         },
         onError: (err) => toast.error(err instanceof ApiError ? err.message : "That didn't work. Please try again."),
-        onSettled: () => {
-            queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leads })
+        onSettled: (_result, error, { action }) => {
+            if (error || !REMOVES.has(action)) queryClient.invalidateQueries({ queryKey: QUERY_KEYS.leads })
             queryClient.invalidateQueries({ queryKey: QUERY_KEYS.stats })
             queryClient.invalidateQueries({ queryKey: ["lead"] })
         },
     })
 
-    const runBulk = (action: BulkAction) => (BULK_CONFIRM[action] ? setConfirm(action) : bulk.mutate(action))
+    const startBulk = (action: BulkAction) => bulk.mutate({ action, ids: [...selected].slice(0, LEAD_LIMITS.bulkMax) })
+    const runBulk = (action: BulkAction) => (BULK_CONFIRM[action] ? setConfirm(action) : startBulk(action))
 
     const [exporting, setExporting] = useState(false)
     const exportCsv = async () => {
@@ -352,7 +369,7 @@ export default function LeadsTable({ view }: { view: View }) {
                                         <Checkbox
                                             checked={allSelected}
                                             indeterminate={someSelected}
-                                            onCheckedChange={(checked) => setSelected(checked ? new Set(items.map((lead) => lead._id)) : new Set())}
+                                            onCheckedChange={(checked) => setSelected(checked ? new Set(selectable.map((lead) => lead._id)) : new Set())}
                                             aria-label="Select all on this page"
                                         />
                                     </TableHead>
@@ -365,7 +382,7 @@ export default function LeadsTable({ view }: { view: View }) {
                             </TableHeader>
                             <TableBody>
                                 {items.map((lead) => (
-                                    <LeadRow key={lead._id} lead={lead} view={view} checked={selected.has(lead._id)} onCheck={toggle} />
+                                    <LeadRow key={lead._id} lead={lead} view={view} checked={selected.has(lead._id)} onCheck={toggle} leaving={leaving.has(lead._id)} />
                                 ))}
                             </TableBody>
                         </Table>
@@ -373,27 +390,29 @@ export default function LeadsTable({ view }: { view: View }) {
                         {/* Phone cards */}
                         <ul className="divide-y divide-border md:hidden">
                             {items.map((lead) => (
-                                <li key={lead._id} className="flex gap-3 p-4">
-                                    <Checkbox
-                                        className="mt-1"
-                                        checked={selected.has(lead._id)}
-                                        onCheckedChange={(checked) => toggle(lead._id, checked)}
-                                        aria-label={`Select ${lead.name}`}
-                                    />
-                                    <Link href={ADMIN_LEAD_DETAILS(lead._id)} className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-2">
-                                            {!lead.isRead && <span className="size-2 shrink-0 rounded-full bg-sky-500" aria-label="Unread" />}
-                                            <span className={cn("truncate", !lead.isRead && "font-semibold")}>{lead.name}</span>
-                                            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-                                                {formatRelative(view === "trash" ? lead.deletedAt : lead.createdAt)}
-                                            </span>
-                                        </div>
-                                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                                            {inquiryLabel(lead.inquiryType)} · {lead.email}
-                                        </p>
-                                        <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{lead.message}</p>
-                                        <LeadStatusBadge status={lead.status} className="mt-2" />
-                                    </Link>
+                                <li key={lead._id} className={leaving.has(lead._id) ? "border-0" : undefined}>
+                                    <Collapse open={!leaving.has(lead._id)} className="flex gap-3 p-4">
+                                        <Checkbox
+                                            className="mt-1"
+                                            checked={selected.has(lead._id)}
+                                            onCheckedChange={(checked) => toggle(lead._id, checked)}
+                                            aria-label={`Select ${lead.name}`}
+                                        />
+                                        <Link href={ADMIN_LEAD_DETAILS(lead._id)} className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-2">
+                                                {!lead.isRead && <span className="size-2 shrink-0 rounded-full bg-sky-500" aria-label="Unread" />}
+                                                <span className={cn("truncate", !lead.isRead && "font-semibold")}>{lead.name}</span>
+                                                <span className="ml-auto shrink-0 text-xs text-muted-foreground">
+                                                    {formatRelative(view === "trash" ? lead.deletedAt : lead.createdAt)}
+                                                </span>
+                                            </div>
+                                            <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                                                {inquiryLabel(lead.inquiryType)} · {lead.email}
+                                            </p>
+                                            <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{lead.message}</p>
+                                            <LeadStatusBadge status={lead.status} className="mt-2" />
+                                        </Link>
+                                    </Collapse>
                                 </li>
                             ))}
                         </ul>
@@ -451,14 +470,16 @@ export default function LeadsTable({ view }: { view: View }) {
                     confirmLabel={confirmConfig.label}
                     destructive={confirmConfig.destructive}
                     pending={bulk.isPending}
-                    onConfirm={() => confirm && bulk.mutate(confirm)}
+                    onConfirm={() => confirm && startBulk(confirm)}
                 />
             )}
         </div>
     )
 }
 
-function LeadRow({ lead, view, checked, onCheck }: { lead: LeadDTO; view: View; checked: boolean; onCheck: (id: string, checked: boolean) => void }) {
+type LeadRowProps = { lead: LeadDTO; view: View; checked: boolean; onCheck: (id: string, checked: boolean) => void; leaving: boolean }
+
+function LeadRow({ lead, view, checked, onCheck, leaving }: LeadRowProps) {
     const router = useRouter()
     const href = ADMIN_LEAD_DETAILS(lead._id)
     const when = view === "trash" ? lead.deletedAt : lead.createdAt
@@ -466,7 +487,7 @@ function LeadRow({ lead, view, checked, onCheck }: { lead: LeadDTO; view: View; 
     return (
         <TableRow
             data-state={checked ? "selected" : undefined}
-            className="cursor-pointer"
+            className={cn("cursor-pointer", leaving && "pointer-events-none border-0")}
             // Whole row opens the lead; the name is also a real link for
             // keyboard users, middle-click and "open in new tab".
             onClick={(event) => {
@@ -475,29 +496,44 @@ function LeadRow({ lead, view, checked, onCheck }: { lead: LeadDTO; view: View; 
                 else router.push(href)
             }}
         >
-            <TableCell className="pl-4">
-                <Checkbox checked={checked} onCheckedChange={(value) => onCheck(lead._id, value)} aria-label={`Select ${lead.name}`} />
+            {/* A table row can't fold, so every cell folds its own content, padding included. */}
+            <TableCell className="p-0">
+                <Collapse open={!leaving} className="py-2 pl-4">
+                    <Checkbox checked={checked} onCheckedChange={(value) => onCheck(lead._id, value)} aria-label={`Select ${lead.name}`} />
+                </Collapse>
             </TableCell>
-            <TableCell className="max-w-56">
-                <div className="flex items-center gap-2">
-                    {!lead.isRead && <span className="size-2 shrink-0 rounded-full bg-sky-500" aria-label="Unread" />}
-                    <Link href={href} className={cn("truncate hover:underline", !lead.isRead && "font-semibold")}>
-                        {lead.name}
-                    </Link>
-                </div>
-                <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
+            <TableCell className="max-w-56 p-0">
+                <Collapse open={!leaving} className="p-2">
+                    <div className="flex items-center gap-2">
+                        {!lead.isRead && <span className="size-2 shrink-0 rounded-full bg-sky-500" aria-label="Unread" />}
+                        <Link href={href} className={cn("truncate hover:underline", !lead.isRead && "font-semibold")}>
+                            {lead.name}
+                        </Link>
+                    </div>
+                    <p className="truncate text-xs text-muted-foreground">{lead.email}</p>
+                </Collapse>
             </TableCell>
-            <TableCell className="text-muted-foreground">{inquiryLabel(lead.inquiryType)}</TableCell>
-            <TableCell className="max-w-0">
-                <p className="truncate text-muted-foreground">{lead.message}</p>
+            <TableCell className="p-0 text-muted-foreground">
+                <Collapse open={!leaving} className="p-2">
+                    {inquiryLabel(lead.inquiryType)}
+                </Collapse>
             </TableCell>
-            <TableCell>
-                <LeadStatusBadge status={lead.status} />
+            <TableCell className="max-w-0 p-0">
+                <Collapse open={!leaving} className="p-2">
+                    <p className="truncate text-muted-foreground">{lead.message}</p>
+                </Collapse>
             </TableCell>
-            <TableCell className="pr-4 text-right whitespace-nowrap text-muted-foreground">
-                <time dateTime={when ?? undefined} title={formatDateTime(when)}>
-                    {formatRelative(when)}
-                </time>
+            <TableCell className="p-0">
+                <Collapse open={!leaving} className="p-2">
+                    <LeadStatusBadge status={lead.status} />
+                </Collapse>
+            </TableCell>
+            <TableCell className="p-0 text-right whitespace-nowrap text-muted-foreground">
+                <Collapse open={!leaving} className="py-2 pr-4 pl-2">
+                    <time dateTime={when ?? undefined} title={formatDateTime(when)}>
+                        {formatRelative(when)}
+                    </time>
+                </Collapse>
             </TableCell>
         </TableRow>
     )

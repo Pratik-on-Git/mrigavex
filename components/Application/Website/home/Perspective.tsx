@@ -1,4 +1,5 @@
 import { HOME_CONTENT } from "@/lib/content/home"
+import ScrambleText from "@/components/motion/ScrambleText"
 import { LOGO_PATH } from "../Logo"
 
 const { perspective } = HOME_CONTENT
@@ -26,7 +27,8 @@ export default function Perspective() {
                         <h2 id="perspective-title" className="flex flex-col gap-[15.84px] text-[clamp(2.25rem,4.73vw,3.96rem)] leading-[1] tracking-[-0.025em] md:leading-[0.91]">
                             {perspective.title.map((line, index) => (
                                 <span key={line} className={index === 0 ? "text-mx-periwinkle" : "text-white"}>
-                                    {line}
+                                    {/* The fast line scrambles; the line that answers it stays calm. */}
+                                    {index === 0 ? <ScrambleText text={line} /> : line}
                                 </span>
                             ))}
                         </h2>
