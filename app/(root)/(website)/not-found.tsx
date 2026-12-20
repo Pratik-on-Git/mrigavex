@@ -1,5 +1,5 @@
 import type { Metadata } from "next"
-import NotFoundContent from "@/components/Application/Website/NotFoundContent"
+import StatusContent from "@/components/Application/Website/StatusContent"
 
 export const metadata: Metadata = {
     title: "Page not found",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 
 // The 404 for the public site. The header and footer come from the layout.
 export default function NotFound() {
-    return <NotFoundContent />
+    return <StatusContent code={404} />
 }

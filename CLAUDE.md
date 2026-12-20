@@ -13,7 +13,7 @@ then adapt it to TypeScript + Next 16.
 
 ## Scope (current)
 
-- Public: **one page at /** (sections reached by anchor) plus a 404. There are no other public routes.
+- Public: **one page at /** (sections reached by anchor) plus a 404. There are no other public pages (`/status/<code>` serves error pages, see Error pages).
 - Admin portal: **/admin/dashboard**, **/admin/leads**, **/admin/leads/details/[id]**, **/admin/trash?trashof=leads**, **/admin/settings**.
 - Only feature with data: **contact-form leads**. All page copy and image paths live in `lib/content/home.ts`; site identity in `lib/site.ts`.
 - **Built from the Figma frame "MRIGAVEX_2_WEBSITE"** (see Design system). Stand-ins waiting on the client are listed under Open items.
@@ -34,7 +34,9 @@ then adapt it to TypeScript + Next 16.
 
 ```text
 app/
-  layout.tsx, globals.css, not-found.tsx, error.tsx, robots.ts, sitemap.ts
+  layout.tsx, fonts.ts, globals.css, not-found.tsx, error.tsx, global-error.tsx, robots.ts, sitemap.ts
+  opengraph-image.tsx, manifest.ts, favicon.ico + icon.svg + apple-icon.png (generated)
+  status/[code]/route.ts, api/[...missing]/route.ts (JSON 404)
   (root)/(website)/page.tsx + layout.tsx (Header/Footer)   ← the whole public site
   (root)/(website)/template.tsx (page transition), [...missing]/page.tsx + not-found.tsx (the public 404)
   (root)/(admin)/admin/{dashboard,leads,leads/details/[id],trash,settings,[...missing]}/page.tsx + layout.tsx + not-found.tsx
@@ -43,7 +45,7 @@ app/
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
 components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse, Spinner, LoadingBar, PageTransition, whenSeen
-components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
+components/Application/Website/     Header(+HeaderNav), Footer, Logo, StatusContent, ErrorContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
 email/                              _shared.ts + one template per file (adminOtp, leadNotification, passwordChanged)
@@ -52,6 +54,7 @@ lib/                                helpers/config; lib/services/* = server-only
 models/                             Admin.model.ts, AdminOtp.model.ts, Lead.model.ts
 routes/                             WebsiteRoute.ts, AdminPanelRoute.ts (path constants — never hardcode paths)
 scripts/admin.mts                   owner account CLI
+scripts/make-icons.mts              draws the favicon and app icons from lib/logo.ts
 scripts/trace-graphics.mts          traces the expertise PNGs into the SVGs ParticleGraphic animates
 scripts/trace-backdrop.mts         traces the Vision background PNG into backdrop/colours.ts
 tests/*.test.ts                     node:test on pure lib modules
@@ -108,6 +111,21 @@ proxy.ts
 - `Collapse` (lead rows): for table rows, `p-0` on the cells and a `Collapse` with the padding in each. `LeadsTable.foldAway` folds only after the server confirms, waits `COLLAPSE_MS`, refetches, then forgets the ids; without that last step a restored lead would stay folded.
 - Agreed next, not built: swipe actions on the phone lead cards, and an admin-only dark mode toggle that spreads from the button. The public site stays in its Figma colours.
 
+## Share image and icons
+
+- `app/opengraph-image.tsx` draws the card (1200×630) from the hero's copy and art in `lib/content/home.ts`. It's cached, so it's made during the build, and it's a JPEG because WhatsApp skips previews over a few hundred KB. `sharp` is a normal dependency for this. The font is `assets/fonts/Geist-Medium.ttf`, because `ImageResponse` can't read next/font's files.
+- Every page inherits it. A page that exports its own `openGraph` replaces the whole object, image included, so it needs its own `opengraph-image.tsx` next to it.
+- The address in it comes from `NEXT_PUBLIC_SITE_URL` at build time, or Vercel's production domain if that's missing.
+- Icons: after changing the logo (`lib/logo.ts`) or its colours, run `node scripts/make-icons.mts`. Don't edit `app/icon.svg` by hand.
+
+## Error pages
+
+- The words for every code are in `lib/statusPages.ts`. Add a row and the code works everywhere.
+- Inside the site: `StatusContent` (404) and `ErrorContent` (the error boundaries, with "Try again" and the log reference). Admin has its own `error.tsx` and `not-found.tsx`, which keep the sidebar.
+- Other codes: `statusDocument(code)` returns a complete, self-contained HTML page with the real status. Use it in route handlers and `proxy.ts`. `/status/<code>` serves them, so a web server or CDN can use them as its error pages. It's HTML and not a Next page because pages can only answer 404 or 500, and `next start` drops the status from a proxy rewrite. Keep its look in step with `StatusContent`.
+- What triggers them today: unknown addresses (404), crashes (500), and addresses with a broken `%` escape (400, from the proxy). The API answers with JSON. Nothing sends 402 and the rest yet.
+- An error after the page has started streaming keeps its 200; only what's shown changes. If the server fails before rendering anything, Next shows its own 500 page (see `global-error.tsx` for why).
+
 ## Page transitions ("Color stack")
 
 - The old page shrinks back and dims while the new one slides up over it. The header stays still, then the title and the text after it rise in. Today it plays between the 404 and the home page; new public pages get it from `(website)/template.tsx`.
@@ -140,7 +158,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 - Resource layout mirrors EnergyFlow: `route.ts` (list), `get/[id]`, `update`, `delete` (PUT `SD` trash / `RSD` restore, DELETE `PD` — **only already-trashed rows**), `export`.
 - Soft delete via `deletedAt` (null = live). Escape regex input with `escapeRegex`. Status/notes edits use optimistic concurrency on `updatedAt` (409 → "Reload latest (discard edits)"). Read-state and trash changes use `timestamps: false` so they don't trigger false conflicts.
 - Shared vocabularies (inquiry types, statuses, limits) live **only** in `lib/leadConfig.ts`; schemas **only** in `lib/zodSchema.ts` (used by client and server).
-- Pure modules (`leadConfig`, `zodSchema`, `safeRedirect`, `csv`, `passwordPolicy`, `generateTicketId`, `format`, `content/home`) use relative `./x.ts` imports so `node --test` can load them; everything else uses `@/`.
+- Pure modules (`leadConfig`, `zodSchema`, `safeRedirect`, `csv`, `passwordPolicy`, `generateTicketId`, `format`, `content/home`, `statusPages`, `logo`) use relative `./x.ts` imports so `node --test` can load them; everything else uses `@/`.
 - Client fetches go through `lib/apiClient.ts` (`apiFetch` public, `adminFetch` admin — on 401 it clears the cookie and redirects to sign-in with a callback). Admin query keys in `lib/adminQueries.ts`; invalidate those keys after mutations.
 - Comments explain *why*, in full sentences, like EnergyFlow. 4-space indent, double quotes, no semicolons.
 
@@ -150,7 +168,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
   - Step 1 (`/api/auth/login`) only succeeds for the email in **`ADMIN_EMAIL`**; any other email gets the same "Incorrect email or password" (bcrypt runs against a dummy hash, so timing matches). It sets a signed **challenge cookie** (10 min, path `/api/auth`).
   - Step 2 (`/api/auth/verify-otp`) requires that cookie — knowing the email is never enough (fixes EnergyFlow's reset-without-OTP hole). Code stored as HMAC bound to the challenge; 5 attempts; consumed atomically; resend has 30 s cooldown, max 3.
   - Session: HS256 JWT (`AUTH_SECRET`) in httpOnly, SameSite=Strict cookie (`__Host-mx_admin` in prod), 12 h. Carries `sessionVersion`; bumping it (password change, "sign out everywhere", CLI) revokes all sessions.
-- Two layers: `proxy.ts` = optimistic signature check + redirects (no DB). **`requireAdmin()` in `lib/authentication.ts` = the real check** (DB: account exists, email still equals ADMIN_EMAIL, sessionVersion matches) + same-origin check on mutations. Every admin API route must call it.
+- Two layers for `/admin` and `/auth`: `proxy.ts` = optimistic signature check + redirects (no DB). **`requireAdmin()` in `lib/authentication.ts` = the real check** (DB: account exists, email still equals ADMIN_EMAIL, sessionVersion matches) + same-origin check on mutations. Every admin API route must call it.
 - Lockout: 10 wrong passwords → 15 min lock (in DB, survives restarts). Per-IP throttles are in-memory (reset on restart, per instance) — acceptable here, same caveat as EnergyFlow.
 - Post-login redirect only accepts `/admin…` paths (`lib/safeRedirect.ts`) — fixes EnergyFlow's open redirect.
 - No public sign-up / forgot-password. Account management: `npm run admin -- create | reset-password | set-email | unlock | sign-out-all | status` (needs DB access = trust boundary; refuses a second admin).

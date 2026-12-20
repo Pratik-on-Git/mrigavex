@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import Footer from "@/components/Application/Website/Footer"
 import Header from "@/components/Application/Website/Header"
-import NotFoundContent from "@/components/Application/Website/NotFoundContent"
+import StatusContent from "@/components/Application/Website/StatusContent"
 
 export const metadata: Metadata = {
     title: "Page not found",
@@ -15,7 +15,7 @@ export default function NotFound() {
         <div id="top" className="flex flex-1 flex-col scroll-mt-0 bg-mx-deep">
             <Header />
             <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
-                <NotFoundContent />
+                <StatusContent code={404} />
             </main>
             <Footer />
         </div>

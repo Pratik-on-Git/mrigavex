@@ -1,7 +1,7 @@
 import { HOME_CONTENT } from "@/lib/content/home"
+import { LOGO_PATH } from "@/lib/logo"
 import Odometer from "@/components/motion/Odometer"
 import ScrambleText from "@/components/motion/ScrambleText"
-import { LOGO_PATH } from "../Logo"
 
 const { perspective } = HOME_CONTENT
 

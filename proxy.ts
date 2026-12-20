@@ -1,6 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server"
 import { safeAdminCallback } from "@/lib/safeRedirect"
 import { SESSION_COOKIE, sessionCookieOptions, verifySession } from "@/lib/session"
+import { statusDocument } from "@/lib/statusDocument"
+
+// An address with a broken escape, like /%E0%A4%A. Next can't route it, and on its own it
+// answers with a bare "Internal Server Error".
+function isMalformed(pathname: string) {
+    try {
+        decodeURIComponent(pathname)
+        return false
+    } catch {
+        return true
+    }
+}
 
 // Next 16 renamed middleware → proxy (Node runtime). This is the OPTIMISTIC
 // check: it only verifies the session token's signature and expiry so signed-
@@ -10,6 +22,10 @@ import { SESSION_COOKIE, sessionCookieOptions, verifySession } from "@/lib/sessi
 // lib/authentication.ts, called by every admin API route.
 export async function proxy(request: NextRequest) {
     const { pathname, search } = request.nextUrl
+    if (isMalformed(pathname)) return statusDocument(400)
+    // Any other path with a % in it (see the matcher) has nothing to check.
+    if (!/^\/(admin|auth)(\/|$)/.test(pathname)) return NextResponse.next()
+
     const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value).catch(() => null)
 
     // /auth/* — already signed in? Go straight to the portal.
@@ -36,5 +52,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-    matcher: ["/admin/:path*", "/auth/:path*"],
+    matcher: ["/admin/:path*", "/auth/:path*", "/(.*%.*)"],
 }

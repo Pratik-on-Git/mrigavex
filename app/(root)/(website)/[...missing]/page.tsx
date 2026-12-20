@@ -1,6 +1,6 @@
 import { Suspense } from "react"
 import { notFound } from "next/navigation"
-import NotFoundContent from "@/components/Application/Website/NotFoundContent"
+import StatusContent from "@/components/Application/Website/StatusContent"
 
 function Missing(): never {
     notFound()
@@ -13,7 +13,7 @@ function Missing(): never {
 export default function MissingPage() {
     return (
         <>
-            <NotFoundContent />
+            <StatusContent code={404} />
             <Suspense fallback={null}>
                 <Missing />
             </Suspense>
