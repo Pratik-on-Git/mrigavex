@@ -9,8 +9,7 @@
 //   • vision.steps images: 01.png, Modular lilac pinwheel, Converging ribbons,
 //     Endless Loop. The steps reuse the expertise graphics, tinted, until then.
 //   • leadership.moreHref (the "Know more" button stays hidden until it's set)
-// The Vision background is also a stand-in: see Vision.tsx. All artwork is
-// decorative, so it carries no alt text.
+// All artwork is decorative, so it carries no alt text.
 
 import type { LeadSource } from "../leadConfig.ts"
 

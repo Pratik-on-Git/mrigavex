@@ -41,7 +41,7 @@ app/
   api/auth/{login,verify-otp,resend-otp,logout,logout-all,me,change-password}/route.ts
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
-components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, particles/)
+components/Application/Website/     Header(+HeaderNav), Footer, Logo, NotFoundContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, particles/, backdrop/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
 email/                              _shared.ts + one template per file (adminOtp, leadNotification, passwordChanged)
@@ -51,6 +51,7 @@ models/                             Admin.model.ts, AdminOtp.model.ts, Lead.mode
 routes/                             WebsiteRoute.ts, AdminPanelRoute.ts (path constants — never hardcode paths)
 scripts/admin.mts                   owner account CLI
 scripts/trace-graphics.mts          traces the expertise PNGs into the SVGs ParticleGraphic animates
+scripts/trace-backdrop.mts         traces the Vision background PNG into backdrop/colours.ts
 tests/*.test.ts                     node:test on pure lib modules
 proxy.ts
 ```
@@ -78,6 +79,13 @@ proxy.ts
 - **Pixel rules (don't break these):** particles copy a coverage texture rasterised at the canvas's device resolution, 1:1, to whole device pixels. The vertical scale comes from the whole number of rows, which is how the browser stretches the `<img>`. The canvas covers its box (`max(100cqw, 100cqh × ratio)`, because Expertise crops top and bottom and Vision's square cards crop the sides) and is centred by layout on the host, not cropped by `preserveAspectRatio`, or it lands a device pixel off the image and blurs at 1×. `DEAD_ZONE` stops small offsets cracking solid areas with hairlines; `MAX_GLOW` keeps dots distinct when bright.
 - **Motion:** each card has its own intro (off-screen cards assemble on sight; ones already in view don't, or they'd flash), a continuous base animation while in view, and a hover field. Hovering or focusing a card also lifts its base animation (`ACTIVE_ENERGY`). A tap sends a ripple. Geometry constants in `behaviours.ts` are measured from each image, so re-measure them if the art changes.
 - **To verify:** the animation never rests on screen, so to compare with the static file let the canvas settle off screen, freeze `requestAnimationFrame`, scroll back and screenshot. That needs `preserveDrawingBuffer`, forced from the test by wrapping `getContext`. Puppeteer's `clip` is in page coordinates, and an element screenshot resizes the viewport, which fires a false `pointerleave`. To catch mid-animation frames, slow `performance.now` from the test.
+
+## Vision background (coded gradient)
+
+- `components/Application/Website/home/backdrop/`: `VisionBackdrop` (inline SVG, canvas and scrim), `engine.ts` (WebGL2 drift), `colours.ts` (generated 48×40 grid of colours). There is no image file. To retrace, run `node scripts/trace-backdrop.mts <2× PNG export>`; the PNG isn't in the repo.
+- The 50px blur of the design's "Rectangle 30" is already in the colours; its gradient is `SCRIM`. Don't add `backdrop-filter`, which would blur the section again on every frame.
+- The SVG is the still picture (first paint, reduced motion, no WebGL2). The canvas starts at zero drift on the same colours, so the swap doesn't show, and stops off screen. Drift sizes and periods are in the fragment shader in `engine.ts`.
+- Scored against a literal render of the Figma CSS at 1340×1061: about 0.7 levels of 255 on average, 5 at worst.
 
 ## Smooth scrolling (Lenis 1.3.27)
 
@@ -137,7 +145,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 
 ## Open items / decisions to revisit
 
-- **Stand-ins waiting on the client:** the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then), the Vision background (gradients in `Vision.tsx`).
+- **Stand-ins waiting on the client:** the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
 - **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Netherland Based" wording, "Den Haag" in the footer, and the contact address/bio naming Velantis Tech rather than MRIGAVEX.
 - The design has no destinations for "Explore …", the practice links or the pathway "+": they go to the contact form with a topic and to the cards. Add detail pages if the client wants them. "Fintech" and "Sectors" in the nav are mapped to the Financial Services card and #practice by assumption.
 - Remote images need `images.remotePatterns` **and** CSP `img-src`; embeds need CSP `frame-src` in `next.config.ts`.
