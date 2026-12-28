@@ -1,4 +1,3 @@
-import { createHorse, startHorsePrograms, type HorseOptions } from "./heroHorse"
 import { PICTURE, TONES, WEAVE } from "./heroPicture"
 import { bindColours, isLinked, openCanvas, runStage, startProgram, whenCompiled } from "./stage"
 
@@ -171,8 +170,6 @@ type Options = {
     still: boolean
     // Up to MAX_TEXTS blocks of text that have to stay readable.
     texts: HTMLElement[]
-    // The horse is drawn over the background once this says the canvas hides what's behind it.
-    horse: Omit<HorseOptions, "texts"> & { mayShow: () => boolean }
     onFirstFrame: () => void
     // The canvas can't be drawn, from the start or any more.
     onFail: () => void
@@ -187,10 +184,8 @@ export function animateHero(section: HTMLElement, canvas: HTMLCanvasElement, col
         return () => {}
     }
     const [weaver, painter] = [startProgram(gl, GRAIN), startProgram(gl, PAINT)]
-    // With reduced motion the horse stays the image it is.
-    const horsePrograms = options.still ? [] : startHorsePrograms(gl)
-    let stop = whenCompiled(gl, [weaver, painter, ...horsePrograms], () => {
-        if (isLinked(gl, weaver) && isLinked(gl, painter)) stop = start(gl, weaver, painter, horsePrograms, section, canvas, colours, options)
+    let stop = whenCompiled(gl, [weaver, painter], () => {
+        if (isLinked(gl, weaver) && isLinked(gl, painter)) stop = start(gl, weaver, painter, section, canvas, colours, options)
         else options.onFail()
     })
     return () => stop()
@@ -200,11 +195,10 @@ function start(
     gl: WebGL2RenderingContext,
     weaver: WebGLProgram,
     painter: WebGLProgram,
-    horsePrograms: WebGLProgram[],
     section: HTMLElement,
     canvas: HTMLCanvasElement,
     colours: string[][],
-    { picture, texts, still, horse: horseOptions, onFirstFrame, onFail }: Options,
+    { picture, texts, still, onFirstFrame, onFail }: Options,
 ) {
     gl.activeTexture(gl.TEXTURE1)
     weaveGrain(gl, weaver)
@@ -218,12 +212,10 @@ function start(
     gl.uniform4fv(uniform("tones"), TONES.flatMap(([red, green, blue, lopsided]) => [red * GRAIN_STRENGTH, green * GRAIN_STRENGTH, blue * GRAIN_STRENGTH, lopsided]))
     const uniforms = { size: uniform("size"), frame: uniform("frame"), repeats: uniform("repeats"), time: uniform("time"), strength: uniform("strength"), pointer: uniform("pointer"), texts: uniform("texts") }
 
-    const horse = horsePrograms.length ? createHorse(gl, horsePrograms, { ...horseOptions, texts }) : null
-
     // Where the picture lies on the canvas, in CSS pixels.
     let frame = { left: 0, top: 0, width: 1, height: 1 }
 
-    const stop = runStage({
+    return runStage({
         gl,
         canvas,
         section,
@@ -237,8 +229,6 @@ function start(
             const [outer, inner] = [canvas.getBoundingClientRect(), picture.getBoundingClientRect()]
             frame = { left: inner.left - outer.left, top: inner.top - outer.top, width: inner.width, height: inner.height }
             const [x, y] = [canvas.width / width, canvas.height / height]
-            horse?.resize(canvas, width, height)
-            gl.useProgram(painter)
             gl.viewport(0, 0, canvas.width, canvas.height)
             gl.uniform2f(uniforms.size, canvas.width, canvas.height)
             const boxes = texts.slice(0, MAX_TEXTS).flatMap((text) => {
@@ -253,19 +243,12 @@ function start(
             // the picture is zoomed in, so there it's drawn finer than in the picture.
             gl.uniform2f(uniforms.repeats, Math.max(PICTURE.width, frame.width * x) / GRAIN_SIZE, Math.max(PICTURE.height, frame.height * y) / GRAIN_SIZE)
         },
-        draw: (moment) => {
-            const { seconds, lean } = moment
-            gl.useProgram(painter)
+        draw: ({ seconds, lean }) => {
             const progress = Math.min(seconds / EASE_IN_SECONDS, 1)
             gl.uniform1f(uniforms.time, seconds)
             gl.uniform1f(uniforms.strength, progress * progress * (3 - 2 * progress))
             gl.uniform3f(uniforms.pointer, (lean.x - frame.left) / frame.width, (lean.y - frame.top) / frame.height, lean.weight)
             gl.drawArrays(gl.TRIANGLES, 0, 3)
-            if (horseOptions.mayShow()) horse?.draw(moment)
         },
     })
-    return () => {
-        horse?.stop()
-        stop()
-    }
 }

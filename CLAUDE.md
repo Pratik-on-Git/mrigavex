@@ -93,8 +93,7 @@ proxy.ts
 - The SVG is the first paint, and stays without JavaScript or WebGL2 (no grain). The canvas fades in over it; motion builds up over 1.8s and stops off screen. Reduced motion gets one still canvas frame, with the grain.
 - Motion: a slow two-pass drift that averages out to the design, a swell of light along the blue, and a slight lean to the mouse. The first, subtler version was "hardly visible" to the client: it has to show within a few seconds without looking for it, so don't go below this. The grain doesn't move.
 - **Text:** behind the blocks marked `data-hero-text` (`MAX_TEXTS`, 2) the picture may get darker than the design but never lighter, so contrast never falls below the still picture's.
-- **The horse moves too** (`heroHorse.ts`), drawn into the same canvas. The three images in `HomeHero` are the first paint and stay with reduced motion or without WebGL2. Once the canvas has faded in it copies the loaded file, hides the images in the same frame, and only then starts moving. Its blurs and fades must match the images' classes, so change both together. Measured at the swap: about 2 levels RMS, all along sharp edges.
-- Horse motion: the head tilts about 3° and turns from the neck, leans to the mouse, the reflections ripple inside the outline, and a sheen crosses every 6s. The cropped right edge, the chest and the area behind the location text hold still.
+- The horse is a still image. A moving version (head, reflections, sheen, drawn in WebGL) was tried and the client had it taken out; it's `heroHorse.ts` in commit 10217f8.
 - Shaders compile in the background (`whenCompiled`), because waiting for them blocked a first visit for about 370ms.
 - Scored against the old page: about 1 to 1.5 levels of 255 on average on desktop and tablet, 10 at worst. 60fps on Iris Xe up to 2962×1519.
 

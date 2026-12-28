@@ -35,8 +35,7 @@ const STILL_COLUMNS = Array.from({ length: STILL.columns }, (_, x) =>
 // colours are there on first paint, and it's all that visitors without JavaScript or WebGL2
 // get. The canvas fades in over it with the same colours, adds the grain, and drifts. With
 // reduced motion it draws one still frame. Blocks marked data-hero-text stay readable: the
-// drift never brings lighter colours behind them than the design has. The canvas then takes
-// over the images in data-hero-horse as well, so that the horse can move (heroHorse.ts).
+// drift never brings lighter colours behind them than the design has.
 export default function HeroBackdrop() {
     const pictureRef = useRef<HTMLDivElement>(null)
     const hostRef = useRef<HTMLDivElement>(null)
@@ -51,30 +50,22 @@ export default function HeroBackdrop() {
         const canvas = document.createElement("canvas")
         canvas.className = "absolute inset-0 size-full opacity-0"
         host.append(canvas)
-        const images = [...section.querySelectorAll<HTMLImageElement>("[data-hero-horse] img")]
-        const showImages = (visible: boolean) => images.forEach((image) => (image.style.visibility = visible ? "" : "hidden"))
-        let faded = false
         const showStill = () => {
             gsap.killTweensOf(canvas)
             canvas.remove()
             picture.style.visibility = ""
-            showImages(true)
         }
         const stop = animateHero(section, canvas, CONTROLS, {
             picture,
             texts: [...section.querySelectorAll<HTMLElement>("[data-hero-text]")],
             still,
-            horse: { images, mayShow: () => faded, onShown: () => showImages(false) },
             onFirstFrame: () => {
                 gsap.to(canvas, {
                     opacity: 1,
                     duration: still ? 0 : FADE_SECONDS,
                     ease: "power1.inOut",
                     // Nothing shows it any more, so the browser needn't paint it.
-                    onComplete: () => {
-                        picture.style.visibility = "hidden"
-                        faded = true
-                    },
+                    onComplete: () => void (picture.style.visibility = "hidden"),
                 })
             },
             onFail: showStill,

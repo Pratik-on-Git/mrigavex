@@ -50,14 +50,13 @@ export default function HomeHero() {
             <div aria-hidden className="absolute inset-0 -z-10">
                 <HeroBackdrop />
 
-                <div data-hero-horse className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
+                <div className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
                     {/* Progressive blur: the head stays sharp and the body dissolves, as three
                         copies of the image, most blurred at the bottom of the stack. Each fades
                         out over a layer that's already opaque there; two layers fading across
                         each other would let the pale background show through as a band. Values
                         are in the horse's own units so they scale with it, and were tuned by
-                        scoring against the Figma export. heroHorse.ts redraws these layers
-                        to move them, so its blurs and fades have to match. */}
+                        scoring against the Figma export. */}
                     <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_60%,#000_65%)] blur-[1.64cqw]" />
                     <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_45%,#000_50%,#000_65%,transparent_82%)] blur-[0.55cqw]" />
                     <Image src={hero.object.src} alt="" fill preload sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
