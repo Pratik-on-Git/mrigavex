@@ -29,6 +29,7 @@ export type InsightItem = { category: string; title: string; summary: string; me
 
 export const HOME_CONTENT = {
     hero: {
+        // Only the share image uses this file: the page draws its background in code (HeroBackdrop).
         background: { src: "/img/hero/bg.png" },
         object: { src: "/img/hero/Object.png", width: 1467, height: 1500 },
         // One entry per line; the last is the gradient accent.

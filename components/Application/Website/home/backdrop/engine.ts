@@ -1,4 +1,4 @@
-import { gsap } from "gsap"
+import { bindColours, createProgram, openCanvas, runStage } from "./stage"
 
 // Draws the Vision backdrop's grid of colours in WebGL2 and sets it flowing. The canvas
 // starts as exactly the picture VisionBackdrop draws in SVG, and the motion grows from it.
@@ -8,14 +8,6 @@ import { gsap } from "gsap"
 const SCALE = 0.5
 // How long the motion takes to build up from the still picture.
 const EASE_IN_SECONDS = 2.5
-// How quickly the light follows the pointer, and fades in and out with it (per second).
-const POINTER_SPEED = 3.5
-
-const VERTEX = `#version 300 es
-void main() {
-    // One triangle that covers the canvas.
-    gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
-}`
 
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -90,19 +82,6 @@ void main() {
     colour = vec4(light + (noise - 0.5) / 255.0, 1.0);
 }`
 
-// The colours as a texture: one texel each, row by row.
-function toPixels(colours: string[][]) {
-    const columns = colours.length
-    const pixels = new Uint8Array(columns * colours[0].length * 4)
-    colours.forEach((column, x) =>
-        column.forEach((colour, y) => {
-            const rgb = parseInt(colour.slice(1), 16)
-            pixels.set([rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255], (y * columns + x) * 4)
-        }),
-    )
-    return pixels
-}
-
 // How far right the headline's text reaches, in CSS pixels from the section's left. Its
 // lines are blocks as wide as the column, so the text itself is measured.
 function measureCopy(section: HTMLElement) {
@@ -115,35 +94,16 @@ function measureCopy(section: HTMLElement) {
     return Math.max(0, ...ends)
 }
 
-function createProgram(gl: WebGL2RenderingContext) {
-    const program = gl.createProgram()
-    for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]] as const) {
-        const shader = gl.createShader(type)
-        if (!shader) return null
-        gl.shaderSource(shader, source)
-        gl.compileShader(shader)
-        gl.attachShader(program, shader)
-        gl.deleteShader(shader)
-    }
-    gl.linkProgram(program)
-    return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null
-}
-
-// `colours` is columns of "#rrggbb", spread evenly from edge to edge. Runs while the canvas is on screen. Returns a function that stops it, or null when
-// WebGL2 isn't available. `section` is what the pointer is followed over, and holds the
+// `colours` is columns of "#rrggbb", spread evenly from edge to edge. Runs while the canvas is
+// on screen. Returns a function that stops it, or null when WebGL2 isn't available. `section` is what the pointer is followed over, and holds the
 // headline that has to stay readable.
 export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement, colours: string[][], { onFirstFrame, onContextLost }: { onFirstFrame: () => void; onContextLost: () => void }) {
-    const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "low-power" })
-    const program = gl && createProgram(gl)
+    const gl = openCanvas(canvas)
+    const program = gl && createProgram(gl, FRAGMENT)
     if (!gl || !program) return null
 
     gl.useProgram(program)
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, colours.length, colours[0].length, 0, gl.RGBA, gl.UNSIGNED_BYTE, toPixels(colours))
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE)
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE)
+    bindColours(gl, colours)
     const uniforms = {
         area: gl.getUniformLocation(program, "area"),
         size: gl.getUniformLocation(program, "size"),
@@ -153,96 +113,31 @@ export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement,
         strength: gl.getUniformLocation(program, "strength"),
     }
 
-    let previous = 0
-    let seconds = 0
-    let drawn = false
     let [width, height, copyEdge] = [0, 0, 0]
-    // The light's current lean, and where the pointer is asking it to go.
-    const lean = { x: 0, y: 0, weight: 0 }
-    const target = { x: 0, y: 0, weight: 0 }
 
-    const draw = () => {
-        const progress = Math.min(seconds / EASE_IN_SECONDS, 1)
-        gl.viewport(0, 0, canvas.width, canvas.height)
-        gl.uniform2f(uniforms.area, width / 1000, height / 1000)
-        gl.uniform2f(uniforms.size, canvas.width, canvas.height)
-        gl.uniform1f(uniforms.copyEdge, copyEdge / 1000)
-        gl.uniform3f(uniforms.pointer, lean.x / 1000, lean.y / 1000, lean.weight)
-        gl.uniform1f(uniforms.time, seconds)
-        gl.uniform1f(uniforms.strength, progress * progress * (3 - 2 * progress))
-        gl.drawArrays(gl.TRIANGLES, 0, 3)
-        if (drawn) return
-        drawn = true
-        onFirstFrame()
-    }
-
-    const tick = () => {
-        const now = performance.now()
-        // Time off screen or in a background tab doesn't count, so the motion carries on
-        // from where it stopped instead of jumping.
-        const elapsed = Math.min(Math.max(now - previous, 0), 100) / 1000
-        seconds += elapsed
-        previous = now
-        const step = 1 - Math.exp(-elapsed * POINTER_SPEED)
-        lean.x += (target.x - lean.x) * step
-        lean.y += (target.y - lean.y) * step
-        lean.weight += (target.weight - lean.weight) * step
-        draw()
-    }
-
-    const resize = new ResizeObserver(([entry]) => {
-        if (!entry.contentRect.width || !entry.contentRect.height) return
-        width = entry.contentRect.width
-        height = entry.contentRect.height
-        copyEdge = measureCopy(section)
-        canvas.width = Math.ceil(width * SCALE)
-        canvas.height = Math.ceil(height * SCALE)
-        // Resizing clears a canvas, so it's redrawn before the browser paints.
-        draw()
+    return runStage({
+        gl,
+        canvas,
+        section,
+        onFirstFrame,
+        onContextLost,
+        resize: (newWidth, newHeight) => {
+            width = newWidth
+            height = newHeight
+            copyEdge = measureCopy(section)
+            canvas.width = Math.ceil(width * SCALE)
+            canvas.height = Math.ceil(height * SCALE)
+        },
+        draw: ({ seconds, lean }) => {
+            const progress = Math.min(seconds / EASE_IN_SECONDS, 1)
+            gl.viewport(0, 0, canvas.width, canvas.height)
+            gl.uniform2f(uniforms.area, width / 1000, height / 1000)
+            gl.uniform2f(uniforms.size, canvas.width, canvas.height)
+            gl.uniform1f(uniforms.copyEdge, copyEdge / 1000)
+            gl.uniform3f(uniforms.pointer, lean.x / 1000, lean.y / 1000, lean.weight)
+            gl.uniform1f(uniforms.time, seconds)
+            gl.uniform1f(uniforms.strength, progress * progress * (3 - 2 * progress))
+            gl.drawArrays(gl.TRIANGLES, 0, 3)
+        },
     })
-    resize.observe(canvas)
-
-    const visible = new IntersectionObserver(([entry]) => {
-        gsap.ticker.remove(tick)
-        if (!entry.isIntersecting) return
-        previous = performance.now()
-        gsap.ticker.add(tick)
-    })
-    visible.observe(canvas)
-
-    // Touch has no hover, and following a finger would fight the scroll.
-    const onPointerMove = (event: PointerEvent) => {
-        if (event.pointerType === "touch") return
-        const box = canvas.getBoundingClientRect()
-        target.x = event.clientX - box.left
-        target.y = event.clientY - box.top
-        target.weight = 1
-        // Coming in fresh, the light gathers at the pointer instead of sliding to it.
-        if (lean.weight < 0.02) Object.assign(lean, { x: target.x, y: target.y })
-    }
-    const onPointerLeave = () => {
-        target.weight = 0
-    }
-    section.addEventListener("pointermove", onPointerMove, { passive: true })
-    section.addEventListener("pointerleave", onPointerLeave)
-
-    const stop = () => {
-        gsap.ticker.remove(tick)
-        resize.disconnect()
-        visible.disconnect()
-        section.removeEventListener("pointermove", onPointerMove)
-        section.removeEventListener("pointerleave", onPointerLeave)
-        canvas.removeEventListener("webglcontextlost", lost)
-    }
-    const lost = () => {
-        stop()
-        onContextLost()
-    }
-    canvas.addEventListener("webglcontextlost", lost)
-
-    return () => {
-        stop()
-        // Browsers limit how many contexts can be open, and free them late on their own.
-        gl.getExtension("WEBGL_lose_context")?.loseContext()
-    }
 }

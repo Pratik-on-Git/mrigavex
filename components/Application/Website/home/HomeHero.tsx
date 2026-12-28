@@ -2,6 +2,7 @@ import Image from "next/image"
 import { GlobeIcon, PlusIcon } from "lucide-react"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
+import HeroBackdrop from "./backdrop/HeroBackdrop"
 
 const { hero } = HOME_CONTENT
 
@@ -9,9 +10,9 @@ const { hero } = HOME_CONTENT
 const HORSE_SIZES = "(min-width: 768px) min(69vw, 108vh), 100vw"
 
 // Hero, a 1340×750 frame in the design: 665px of art and copy above an 85px
-// pathway row. bg.png and Object.png are 2× exports of that frame (measured against
-// the Figma export), not the raw layers, so the layer sizes in the Figma CSS don't
-// apply to them: the gradient fills the hero and the horse is flush right.
+// pathway row. Object.png and the picture HeroBackdrop was traced from are 2× exports of
+// that frame (measured against the Figma export), not the raw layers, so the layer sizes in
+// the Figma CSS don't apply to them: the gradient fills the hero and the horse is flush right.
 //
 // The first screen is the nav plus everything above the pathway row, with the row's
 // top edge exactly on the bottom of the screen (100svh). The row itself is below the
@@ -47,15 +48,16 @@ export default function HomeHero() {
             className="relative isolate flex min-h-[calc(100svh-72px+var(--rows))] flex-col overflow-hidden bg-mx-night text-white [--rows:255px] md:[--rows:85px]"
         >
             <div aria-hidden className="absolute inset-0 -z-10">
-                <Image src={hero.background.src} alt="" fill preload sizes="100vw" className="scale-[1.7] object-cover md:scale-100 md:object-fill md:[@media(max-height:500px)]:scale-[1.6]" />
+                <HeroBackdrop />
 
-                <div className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
+                <div data-hero-horse className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
                     {/* Progressive blur: the head stays sharp and the body dissolves, as three
                         copies of the image, most blurred at the bottom of the stack. Each fades
                         out over a layer that's already opaque there; two layers fading across
                         each other would let the pale background show through as a band. Values
                         are in the horse's own units so they scale with it, and were tuned by
-                        scoring against the Figma export. */}
+                        scoring against the Figma export. heroHorse.ts redraws these layers
+                        to move them, so its blurs and fades have to match. */}
                     <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_60%,#000_65%)] blur-[1.64cqw]" />
                     <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_45%,#000_50%,#000_65%,transparent_82%)] blur-[0.55cqw]" />
                     <Image src={hero.object.src} alt="" fill preload sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
@@ -71,7 +73,7 @@ export default function HomeHero() {
                 <div className="hidden min-h-6 grow-[152] md:block" />
 
                 <div className="flex flex-1 flex-col md:flex-none md:flex-row md:items-end md:justify-between md:portrait:flex-col md:portrait:items-start">
-                    <div>
+                    <div data-hero-text>
                         <h1
                             id="home-title"
                             className="flex flex-col gap-[0.12em] text-[clamp(2.25rem,min(11.3vw,7svh),3rem)] leading-[0.91] font-medium tracking-[-0.025em] md:text-[clamp(2.25rem,min(6.72vw,12.21svh),5.625rem)]"
@@ -103,7 +105,7 @@ export default function HomeHero() {
                         </a>
                     </div>
 
-                    <div className="mt-auto pt-5 pb-4 md:mt-0 md:mb-[-4px] md:w-[129px] md:pt-0 md:pb-0 md:portrait:mt-8 md:portrait:mb-0">
+                    <div data-hero-text className="mt-auto pt-5 pb-4 md:mt-0 md:mb-[-4px] md:w-[129px] md:pt-0 md:pb-0 md:portrait:mt-8 md:portrait:mb-0">
                         <GlobeIcon className="size-6" strokeWidth={1.5} aria-hidden />
                         <p className="mt-2 text-[15.2px] leading-[20px] text-mx-slate [text-shadow:0_0_12px_rgba(0,2,28,0.95)]">
                             {hero.location.map((line) => (

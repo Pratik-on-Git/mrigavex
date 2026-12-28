@@ -17,6 +17,15 @@ const OPEN_DOT = 50
 
 const ARROW = "flex size-[54px] cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac disabled:cursor-default disabled:opacity-40"
 
+// Cards blur and fade out in the margins beside the column. Two blurs on each side, the
+// stronger one further out, so it builds up instead of starting at once.
+const EDGE_BLURS = [
+    "left-0 backdrop-blur-[2px] [mask-image:linear-gradient(to_right,#000_60%,transparent)]",
+    "left-0 backdrop-blur-[6px] [mask-image:linear-gradient(to_right,#000,transparent_70%)]",
+    "right-0 backdrop-blur-[2px] [mask-image:linear-gradient(to_left,#000_60%,transparent)]",
+    "right-0 backdrop-blur-[6px] [mask-image:linear-gradient(to_left,#000,transparent_70%)]",
+]
+
 function Chevron({ className }: { className?: string }) {
     return (
         <svg aria-hidden viewBox="0 0 8.48 14.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={cn("h-[14.5px] w-[8.48px]", className)}>
@@ -196,23 +205,29 @@ export default function InsightsCarousel({ label, items }: { label: string; item
 
     return (
         <div role="group" aria-roledescription="carousel" aria-label={label} className="@container">
-            <ul
-                ref={trackRef}
-                tabIndex={0}
-                aria-label={label}
-                // The full width of the screen, with the column's margins as padding, so cards
-                // leave on the left the way they arrive on the right.
-                className="relative -mx-(--margin) flex snap-x scroll-px-(--margin) px-(--margin) [--margin:calc(50vw-50cqw)] data-start:[&>[data-lead]]:opacity-0 snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
-            >
-                {cards.map((item, i) => (
-                    <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col">
-                        <p className="text-xs leading-[18px] tracking-[1.45px] text-mx-teal uppercase">{item.category}</p>
-                        <h3 className="mt-[13px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{item.title}</h3>
-                        <p className="mt-[13px] leading-6 text-[#DCE1E7]">{item.summary}</p>
-                        <p className="mt-auto pt-2.5 text-xs leading-[18px] tracking-[1.1px] text-[#A3B2BD] uppercase">{item.meta}</p>
-                    </li>
+            <div className="relative -mx-(--margin) [--margin:calc(50vw-50cqw)]">
+                <ul
+                    ref={trackRef}
+                    tabIndex={0}
+                    aria-label={label}
+                    // The full width of the screen, with the column's margins as padding, so cards
+                    // leave on the left the way they arrive on the right. The mask fades them out over
+                    // those margins; no-clip keeps the focus outline, which is outside the box.
+                    className="relative flex snap-x scroll-px-(--margin) px-(--margin) data-start:[&>[data-lead]]:opacity-0 snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [mask-clip:no-clip] [mask-image:linear-gradient(to_right,transparent,#000_var(--margin),#000_calc(100%-var(--margin)),transparent)] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
+                >
+                    {cards.map((item, i) => (
+                        <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col">
+                            <p className="text-xs leading-[18px] tracking-[1.45px] text-mx-teal uppercase">{item.category}</p>
+                            <h3 className="mt-[13px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{item.title}</h3>
+                            <p className="mt-[13px] leading-6 text-[#DCE1E7]">{item.summary}</p>
+                            <p className="mt-auto pt-2.5 text-xs leading-[18px] tracking-[1.1px] text-[#A3B2BD] uppercase">{item.meta}</p>
+                        </li>
+                    ))}
+                </ul>
+                {EDGE_BLURS.map((edge) => (
+                    <div key={edge} aria-hidden className={cn("pointer-events-none absolute inset-y-0 w-(--margin)", edge)} />
                 ))}
-            </ul>
+            </div>
 
             {count > 1 && scrolls && (
                 <div className="mt-12 flex justify-end gap-[11px] md:mt-[75px]">
