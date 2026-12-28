@@ -93,7 +93,7 @@ proxy.ts
 - The SVG is the first paint, and stays without JavaScript or WebGL2 (no grain). The canvas fades in over it; motion builds up over 1.8s and stops off screen. Reduced motion gets one still canvas frame, with the grain.
 - Motion: a slow two-pass drift that averages out to the design, a swell of light along the blue, and a slight lean to the mouse. The first, subtler version was "hardly visible" to the client: it has to show within a few seconds without looking for it, so don't go below this. The grain doesn't move.
 - **Text:** behind the blocks marked `data-hero-text` (`MAX_TEXTS`, 2) the picture may get darker than the design but never lighter, so contrast never falls below the still picture's.
-- The horse is a still image. A moving version (head, reflections, sheen, drawn in WebGL) was tried and the client had it taken out; it's `heroHorse.ts` in commit 10217f8.
+- The horse floats as one piece (`HorseFloat`, GSAP on the wrapper around the images): a 7s loop with a slight tilt and a lean to the mouse, calmed twice at the client's request. It's drawn 2.5% larger with the extra past the right edge, because the mane's cut must never show. Don't animate inside the picture: a version that did (`heroHorse.ts` in commit 10217f8) was taken out at the client's request.
 - Shaders compile in the background (`whenCompiled`), because waiting for them blocked a first visit for about 370ms.
 - Scored against the old page: about 1 to 1.5 levels of 255 on average on desktop and tablet, 10 at worst. 60fps on Iris Xe up to 2962×1519.
 

@@ -3,6 +3,7 @@ import { GlobeIcon, PlusIcon } from "lucide-react"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
 import HeroBackdrop from "./backdrop/HeroBackdrop"
+import HorseFloat from "./HorseFloat"
 
 const { hero } = HOME_CONTENT
 
@@ -50,7 +51,7 @@ export default function HomeHero() {
             <div aria-hidden className="absolute inset-0 -z-10">
                 <HeroBackdrop />
 
-                <div className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
+                <HorseFloat className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] will-change-transform md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
                     {/* Progressive blur: the head stays sharp and the body dissolves, as three
                         copies of the image, most blurred at the bottom of the stack. Each fades
                         out over a layer that's already opaque there; two layers fading across
@@ -63,7 +64,7 @@ export default function HomeHero() {
                     {/* The design's glints on the head and mane, at the strength that matches its export. */}
                     <span className="absolute top-[49.1%] left-[87.6%] h-[22.3%] w-[9%] origin-top-left rotate-[10.63deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
                     <span className="absolute top-[20.8%] left-[75.9%] h-[11.4%] w-[4.1%] origin-top-left -rotate-[37.61deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
-                </div>
+                </HorseFloat>
 
                 <div className="absolute inset-x-0 bottom-0 h-[45%] bg-[linear-gradient(0deg,#00021C_53%,rgba(0,6,39,0)_100%)] md:top-[45.26%] md:bottom-auto md:h-[84%] md:bg-[linear-gradient(0deg,#00021C_29.53%,rgba(0,6,39,0)_100%)]" />
             </div>
@@ -106,7 +107,8 @@ export default function HomeHero() {
 
                     <div data-hero-text className="mt-auto pt-5 pb-4 md:mt-0 md:mb-[-4px] md:w-[129px] md:pt-0 md:pb-0 md:portrait:mt-8 md:portrait:mb-0">
                         <GlobeIcon className="size-6" strokeWidth={1.5} aria-hidden />
-                        <p className="mt-2 text-[15.2px] leading-[20px] text-mx-slate [text-shadow:0_0_12px_rgba(0,2,28,0.95)]">
+                        {/* The glow keeps this readable when the horse's pale neck floats behind it. */}
+                        <p className="relative isolate mt-2 before:absolute before:-inset-x-3 before:-inset-y-1 before:-z-10 before:rounded-full before:bg-[#00021C]/75 before:blur-md text-[15.2px] leading-[20px] text-mx-slate [text-shadow:0_0_12px_rgba(0,2,28,0.95)]">
                             {hero.location.map((line) => (
                                 <span key={line} className="block">
                                     {line}
