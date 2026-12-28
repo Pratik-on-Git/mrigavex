@@ -7,14 +7,14 @@ const STAGGER = 0.1
 
 type Reveal = {
     // Sets the starting state, out of sight.
-    wait: (element: HTMLElement) => void
+    wait: (element: HTMLElement) => (() => void) | void
     // Must end with nothing left on the element, so that the page rests exactly as designed.
-    // May return what's needed to get there early, besides stopping GSAP.
     play: (element: HTMLElement, delay: number) => (() => void) | void
+    // Both may return what's needed to get there early, besides stopping GSAP.
 }
 
-const hide = (element: HTMLElement) => gsap.set(element, { opacity: 0 })
-const show = (element: HTMLElement) => gsap.set(element, { clearProps: "opacity" })
+const hide = (element: HTMLElement) => void gsap.set(element, { opacity: 0 })
+const show = (element: HTMLElement) => void gsap.set(element, { clearProps: "opacity" })
 
 // Text rising out of a slot, line by line. It's split only while it moves: the lines depend on
 // the width, and the page keeps its own markup the rest of the time.
@@ -30,7 +30,7 @@ const lines = (duration: number, ease = "expo.out"): Reveal => ({
 
 // Something that fades in while it travels to its place.
 const travel = (from: gsap.TweenVars, duration: number): Reveal => ({
-    wait: (element) => gsap.set(element, { ...from, opacity: 0 }),
+    wait: (element) => void gsap.set(element, { ...from, opacity: 0 }),
     play: (element, delay) => {
         gsap.to(element, { x: 0, y: 0, opacity: 1, duration, delay, ease: "expo.out", clearProps: "transform,opacity" })
     },
@@ -40,6 +40,11 @@ const travel = (from: gsap.TweenVars, duration: number): Reveal => ({
 const ruleColour = (element: HTMLElement) => {
     const style = getComputedStyle(element)
     return parseFloat(style.borderTopWidth) > 0 ? style.borderTopColor : style.borderBottomColor
+}
+
+function clearRule(element: HTMLElement) {
+    element.style.removeProperty("--draw")
+    element.style.borderImage = ""
 }
 
 // What `data-reveal` can say. Several can share an element, separated by spaces.
@@ -56,15 +61,13 @@ const REVEALS: Record<string, Reveal> = {
     draw: {
         wait: (element) => {
             const colour = ruleColour(element)
-            gsap.set(element, { "--draw": "0%", borderImage: `linear-gradient(90deg, ${colour} var(--draw), transparent var(--draw)) 1` })
+            // Not through GSAP, which would put the variable's value in its place.
+            element.style.setProperty("--draw", "0%")
+            element.style.borderImage = `linear-gradient(90deg, ${colour} var(--draw), transparent var(--draw)) 1`
+            return () => clearRule(element)
         },
         play: (element, delay) => {
-            const clear = () => {
-                element.style.removeProperty("--draw")
-                element.style.borderImage = ""
-            }
-            gsap.to(element, { "--draw": "100%", duration: 1.5, delay, ease: "expo.inOut", onComplete: clear })
-            return clear
+            gsap.to(element, { "--draw": "100%", duration: 1.5, delay, ease: "expo.inOut", onComplete: () => clearRule(element) })
         },
     },
 
@@ -104,7 +107,7 @@ const REVEALS: Record<string, Reveal> = {
 
     // "Expertise that connects": the link closes and the button comes out of it.
     connect: {
-        wait: (element) => gsap.set(element, { y: 40, opacity: 0 }),
+        wait: (element) => void gsap.set(element, { y: 40, opacity: 0 }),
         play: (element, delay) => {
             const strokes = [...element.querySelectorAll<SVGGeometryElement>("svg > *")]
             const button = element.querySelector("a")
@@ -137,6 +140,7 @@ const isRendered = (element: HTMLElement) => element.getClientRects().length > 0
 // the rest of the cleanup.
 export function watchReveals(context: gsap.Context) {
     const restores: (() => void)[] = []
+    const keep = (restore: (() => void) | void) => void (restore && restores.push(restore))
     const found = new Map<HTMLElement, string[]>()
     const add = (element: Element, names: string) => {
         if (!(element instanceof HTMLElement) || !isRendered(element)) return
@@ -155,15 +159,14 @@ export function watchReveals(context: gsap.Context) {
             const counts = places.get(group) ?? new Map<string, number>()
             const place = counts.get(name) ?? 0
             places.set(group, counts.set(name, place + 1))
-            const restore = REVEALS[name].play(element, place * STAGGER)
-            if (restore) restores.push(restore)
+            keep(REVEALS[name].play(element, place * STAGGER))
         })
     }
 
     found.forEach((names, element) => {
         const known = names.filter((name) => name in REVEALS)
         whenSeen(element, {
-            onWait: () => known.forEach((name) => REVEALS[name].wait(element)),
+            onWait: () => known.forEach((name) => keep(REVEALS[name].wait(element))),
             onSeen: () => {
                 if (arrived.length === 0) gsap.delayedCall(0, () => context.add(flush))
                 arrived.push(...known.map((name) => ({ element, name })))
