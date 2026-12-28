@@ -55,13 +55,12 @@ export default function PageMotion() {
     // Before paint, or what's about to wait would show first.
     useLayoutEffect(() => {
         if (prefersReducedMotion()) return
-        const cleanups: (() => void)[] = []
+        const cleanups = [watchMagnets(), steadyLinks(), watchLit()]
         const context = gsap.context((self) => {
-            watchReveals(self)
             watchDrifts()
-            watchLit(self)
+            cleanups.push(watchReveals(self))
         })
-        cleanups.push(() => context.revert(), watchMagnets(), steadyLinks())
+        cleanups.push(() => context.revert())
         // Fingers scroll without waiting for scripts, so there the covered section would shake.
         if (window.matchMedia("(pointer: fine)").matches) cleanups.push(watchStack())
 

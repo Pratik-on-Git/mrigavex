@@ -295,10 +295,10 @@
    components/motion/PageMotion runs what scrolls. This is what it needs from CSS,
    the hero's opening, and hover states. */
 
-/* The slots that lines and words of text rise out of. SplitText clips to the line box, which
-   is tighter than the letters, so it's clipped here instead, with room for "g" and "q". */
-.reveal-line-mask {
-  overflow: visible !important;
+/* The slots that lines and words of text rise out of (components/motion/splitText.ts). The
+   line box is tighter than the letters, so there's extra room for "g" and "q". */
+.text-slot {
+  white-space: nowrap;
   clip-path: inset(-0.12em -0.15em -0.24em);
 }
 

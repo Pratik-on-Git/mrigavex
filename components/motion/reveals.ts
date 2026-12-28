@@ -1,8 +1,6 @@
 import { gsap } from "gsap"
-import { SplitText } from "gsap/SplitText"
+import { splitLines, splitWords } from "./splitText"
 import { whenSeen } from "./whenSeen"
-
-gsap.registerPlugin(SplitText)
 
 // Seconds between neighbours that come into view together.
 const STAGGER = 0.1
@@ -11,28 +9,31 @@ type Reveal = {
     // Sets the starting state, out of sight.
     wait: (element: HTMLElement) => void
     // Must end with nothing left on the element, so that the page rests exactly as designed.
-    play: (element: HTMLElement, delay: number) => void
+    // May return what's needed to get there early, besides stopping GSAP.
+    play: (element: HTMLElement, delay: number) => (() => void) | void
 }
 
 const hide = (element: HTMLElement) => gsap.set(element, { opacity: 0 })
 const show = (element: HTMLElement) => gsap.set(element, { clearProps: "opacity" })
 
 // Text rising out of a slot, line by line. It's split only while it moves: the lines depend on
-// the width, and the page keeps its own markup the rest of the time. The slot's shape is in
-// app/globals.css (.reveal-line-mask).
+// the width, and the page keeps its own markup the rest of the time.
 const lines = (duration: number, ease = "expo.out"): Reveal => ({
     wait: hide,
     play: (element, delay) => {
-        const split = SplitText.create(element, { type: "lines", mask: "lines", linesClass: "reveal-line", aria: "none" })
+        const { pieces, restore } = splitLines(element)
         show(element)
-        gsap.from(split.lines, { yPercent: 140, duration, delay, stagger: 0.08, ease, onComplete: () => split.revert() })
+        gsap.from(pieces, { yPercent: 140, duration, delay, stagger: 0.08, ease, onComplete: restore })
+        return restore
     },
 })
 
 // Something that fades in while it travels to its place.
 const travel = (from: gsap.TweenVars, duration: number): Reveal => ({
     wait: (element) => gsap.set(element, { ...from, opacity: 0 }),
-    play: (element, delay) => gsap.to(element, { x: 0, y: 0, opacity: 1, duration, delay, ease: "expo.out", clearProps: "transform,opacity" }),
+    play: (element, delay) => {
+        gsap.to(element, { x: 0, y: 0, opacity: 1, duration, delay, ease: "expo.out", clearProps: "transform,opacity" })
+    },
 })
 
 // Which side of the element its rule is on.
@@ -55,10 +56,16 @@ const REVEALS: Record<string, Reveal> = {
     draw: {
         wait: (element) => {
             const colour = ruleColour(element)
-            element.style.setProperty("--draw", "0%")
-            element.style.borderImage = `linear-gradient(90deg, ${colour} var(--draw), transparent var(--draw)) 1`
+            gsap.set(element, { "--draw": "0%", borderImage: `linear-gradient(90deg, ${colour} var(--draw), transparent var(--draw)) 1` })
         },
-        play: (element, delay) => gsap.to(element, { "--draw": "100%", duration: 1.5, delay, ease: "expo.inOut", clearProps: "--draw,borderImage" }),
+        play: (element, delay) => {
+            const clear = () => {
+                element.style.removeProperty("--draw")
+                element.style.borderImage = ""
+            }
+            gsap.to(element, { "--draw": "100%", duration: 1.5, delay, ease: "expo.inOut", onComplete: clear })
+            return clear
+        },
     },
 
     // A blur that becomes sharp.
@@ -73,21 +80,23 @@ const REVEALS: Record<string, Reveal> = {
     deliberate: {
         wait: hide,
         play: (element, delay) => {
-            const split = SplitText.create(element, { type: "words", mask: "words", wordsClass: "reveal-line", aria: "none" })
+            const { pieces, restore } = splitWords(element)
             show(element)
-            gsap.from(split.words, { yPercent: 140, duration: 1.5, delay: delay + 0.35, stagger: 0.32, ease: "expo.inOut", onComplete: () => split.revert() })
+            gsap.from(pieces, { yPercent: 140, duration: 1.5, delay: delay + 0.35, stagger: 0.32, ease: "expo.inOut", onComplete: restore })
+            return restore
         },
     },
 
-    // A picture uncovered from the bottom up while it settles back. The element is the frame.
+    // A picture uncovered from the top down while it settles back: the top is what a phone
+    // shows first. The element is the frame.
     uncover: {
         wait: hide,
         play: (element, delay) => {
             show(element)
             gsap.fromTo(
                 element,
-                { clipPath: "inset(100% 0% 0% 0% round 16px)" },
-                { clipPath: "inset(0% 0% 0% 0% round 16px)", duration: 1.6, delay, ease: "expo.inOut", clearProps: "clipPath" }
+                { clipPath: "inset(0% 0% 100% 0% round 16px)" },
+                { clipPath: "inset(0% 0% 0% 0% round 16px)", duration: 1.4, delay, ease: "expo.inOut", clearProps: "clipPath" }
             )
             gsap.from(element.children, { scale: 1.25, duration: 2, delay, ease: "expo.inOut", clearProps: "transform" })
         },
@@ -124,8 +133,10 @@ const isRendered = (element: HTMLElement) => element.getClientRects().length > 0
 //   data-reveal="rise"        this element
 //   data-reveal-each="rise"   each of its children
 // What comes into view at the same moment goes one after another, in the page's order. Has to
-// run inside a gsap.context, which puts everything back if the page goes away halfway.
+// run inside a gsap.context, which puts the styles back if the page goes away halfway. Returns
+// the rest of the cleanup.
 export function watchReveals(context: gsap.Context) {
+    const restores: (() => void)[] = []
     const found = new Map<HTMLElement, string[]>()
     const add = (element: Element, names: string) => {
         if (!(element instanceof HTMLElement) || !isRendered(element)) return
@@ -144,7 +155,8 @@ export function watchReveals(context: gsap.Context) {
             const counts = places.get(group) ?? new Map<string, number>()
             const place = counts.get(name) ?? 0
             places.set(group, counts.set(name, place + 1))
-            REVEALS[name].play(element, place * STAGGER)
+            const restore = REVEALS[name].play(element, place * STAGGER)
+            if (restore) restores.push(restore)
         })
     }
 
@@ -158,4 +170,5 @@ export function watchReveals(context: gsap.Context) {
             },
         })
     })
+    return () => restores.forEach((restore) => restore())
 }

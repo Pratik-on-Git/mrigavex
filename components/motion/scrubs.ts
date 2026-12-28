@@ -1,8 +1,8 @@
 import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
-import { SplitText } from "gsap/SplitText"
+import { wrapWords } from "./splitText"
 
-gsap.registerPlugin(ScrollTrigger, SplitText)
+gsap.registerPlugin(ScrollTrigger)
 
 // Motion tied to the scroll itself, forwards and backwards.
 
@@ -31,13 +31,14 @@ export function watchDrifts() {
 }
 
 // data-lit: the words light up one by one as the text is read down the screen. Once all are
-// lit they stay lit. Text that's already on screen when the page loads is left alone.
-export function watchLit(context: gsap.Context) {
-    document.querySelectorAll<HTMLElement>("[data-lit]").forEach((element) => {
-        if (!element.getClientRects().length || element.getBoundingClientRect().top < window.innerHeight) return
-        const split = SplitText.create(element, { type: "words", aria: "none" })
+// lit they stay lit. Text that's already on screen when the page loads is left alone. Returns
+// the cleanup.
+export function watchLit() {
+    const cleanups = [...document.querySelectorAll<HTMLElement>("[data-lit]")].map((element) => {
+        if (!element.getClientRects().length || element.getBoundingClientRect().top < window.innerHeight) return () => {}
+        const { pieces, restore } = wrapWords(element)
         const tween = gsap.fromTo(
-            split.words,
+            pieces,
             { opacity: 0.16 },
             {
                 opacity: 1,
@@ -49,18 +50,18 @@ export function watchLit(context: gsap.Context) {
                     end: "top 48%",
                     scrub: true,
                     // Later, because a trigger can't be removed while it's reporting.
-                    onLeave: () =>
-                        gsap.delayedCall(0, () =>
-                            context.add(() => {
-                                tween.scrollTrigger?.kill()
-                                tween.kill()
-                                split.revert()
-                            })
-                        ),
+                    onLeave: () => gsap.delayedCall(0, stop),
                 },
             }
         )
+        const stop = () => {
+            tween.scrollTrigger?.kill()
+            tween.kill()
+            restore()
+        }
+        return stop
     })
+    return () => cleanups.forEach((cleanup) => cleanup())
 }
 
 // data-stack: the section slides over the one before it, the way pages do when they change
