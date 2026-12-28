@@ -303,26 +303,29 @@
 }
 
 /* A section that the next one is sliding over (data-stack). */
-[data-under]::after {
-  content: "";
+.stack-shade {
   position: absolute;
   inset: 0;
   z-index: 10;
   background: var(--color-mx-ink);
-  opacity: var(--dim, 0);
+  opacity: 0;
+  will-change: opacity;
   pointer-events: none;
 }
 
 /* Opening: the light comes up, the horse steps in and the headline rises. In CSS because it
    starts with the first paint, before any script has loaded. PageMotion marks the page as
-   opened afterwards, so it doesn't run again when the visitor comes back to it. */
+   opened afterwards, so it doesn't run again when the visitor comes back to it.
+   GSAP must not move the same elements meanwhile: it would start from halfway and stay off. */
 @media (prefers-reduced-motion: no-preference) {
   html:not([data-opened]) {
     .opening-shade {
       animation: opening-shade 1.6s cubic-bezier(0.4, 0, 0.2, 1) backwards;
     }
+    /* Starts gently, because frames get dropped while the page loads, and at speed each one
+       would show as a jump. */
     .opening-horse {
-      animation: opening-horse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+      animation: opening-horse 2s cubic-bezier(0.4, 0, 0.1, 1) backwards;
     }
     .opening-slot {
       clip-path: inset(-0.12em -0.15em -0.16em);
@@ -343,7 +346,7 @@
 @keyframes opening-horse {
   from {
     opacity: 0;
-    translate: 9% 3%;
+    transform: translate(5.4%, 3.3%);
   }
 }
 @keyframes opening-line {

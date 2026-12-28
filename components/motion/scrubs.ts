@@ -75,11 +75,21 @@ export function watchStack() {
         const under = section.previousElementSibling
         if (!(under instanceof HTMLElement) || !section.getClientRects().length) return () => {}
 
+        // An element of its own, because its opacity costs nothing to change. A variable on the
+        // section would have the browser restyle everything in it on every frame.
+        const shade = document.createElement("div")
+        shade.className = "stack-shade"
+        let corner = 0
+        const round = (size: number) => {
+            if (size === corner) return
+            corner = size
+            section.style.borderRadius = size ? `${size}px ${size}px 0 0` : ""
+        }
         const clear = () => {
             under.style.transform = ""
-            under.style.removeProperty("--dim")
-            delete under.dataset.under
-            section.style.borderRadius = ""
+            under.style.willChange = ""
+            shade.remove()
+            round(0)
         }
         const trigger = ScrollTrigger.create({
             trigger: section,
@@ -92,12 +102,13 @@ export function watchStack() {
                 // Out of sight by the end, so it goes back to its place for links and the menu.
                 if (progress === 0 || progress === 1) return clear()
                 const shift = Math.round(progress * LAG * window.innerHeight * devicePixelRatio) / devicePixelRatio
-                under.dataset.under = ""
+                if (!shade.isConnected) under.append(shade)
+                under.style.willChange = "transform"
                 under.style.transform = `translate3d(0, ${shift}px, 0)`
-                under.style.setProperty("--dim", String(progress * DIM))
-                // Never more than what's behind the corners.
-                const corner = Math.min(CORNER * (1 - progress), shift)
-                section.style.borderRadius = `${corner}px ${corner}px 0 0`
+                shade.style.opacity = String(progress * DIM)
+                // Never more than what's behind the corners. In whole pixels, because each new
+                // size repaints the section.
+                round(Math.round(Math.min(CORNER * (1 - progress), shift)))
             },
             onLeave: clear,
             onLeaveBack: clear,

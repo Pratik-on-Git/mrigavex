@@ -17,7 +17,8 @@ export function watchMagnets() {
             if (contents.length) gsap.to(contents, { x: x * LABEL_PULL, y: y * LABEL_PULL, duration, ease, overwrite: "auto" })
         }
         const onMove = (event: PointerEvent) => {
-            if (event.pointerType === "touch") return
+            // Not while the hero's opening is still moving it: GSAP would start from halfway.
+            if (event.pointerType === "touch" || button.getAnimations().some((animation) => animation instanceof CSSAnimation)) return
             const box = button.getBoundingClientRect()
             // Measured from where the button belongs, not from where it has been pulled to.
             const x = event.clientX - (box.left + box.width / 2 - Number(gsap.getProperty(button, "x")))

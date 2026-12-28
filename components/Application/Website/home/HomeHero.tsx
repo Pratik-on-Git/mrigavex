@@ -52,22 +52,26 @@ export default function HomeHero() {
             <div aria-hidden className="absolute inset-0 -z-10">
                 <HeroBackdrop />
 
-                {/* Its own layer for each movement: following the scroll, and floating. */}
+                {/* A layer for each movement: following the scroll, stepping in, and floating.
+                    They can't share one. GSAP takes over whatever position it finds an element
+                    in, so floating the layer that was still stepping in made the horse jump. */}
                 <div data-drift="horse" className="absolute inset-0">
-                    <HorseFloat className="opening-horse @container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] will-change-transform md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
-                        {/* Progressive blur: the head stays sharp and the body dissolves, as three
-                            copies of the image, most blurred at the bottom of the stack. Each fades
-                            out over a layer that's already opaque there; two layers fading across
-                            each other would let the pale background show through as a band. Values
-                            are in the horse's own units so they scale with it, and were tuned by
-                            scoring against the Figma export. */}
-                        <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_60%,#000_65%)] blur-[1.64cqw]" />
-                        <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_45%,#000_50%,#000_65%,transparent_82%)] blur-[0.55cqw]" />
-                        <Image src={hero.object.src} alt="" fill preload sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
-                        {/* The design's glints on the head and mane, at the strength that matches its export. */}
-                        <span className="absolute top-[49.1%] left-[87.6%] h-[22.3%] w-[9%] origin-top-left rotate-[10.63deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
-                        <span className="absolute top-[20.8%] left-[75.9%] h-[11.4%] w-[4.1%] origin-top-left -rotate-[37.61deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
-                    </HorseFloat>
+                    <div className="opening-horse absolute inset-0">
+                        <HorseFloat className="@container absolute right-0 bottom-[calc(var(--rows)-30px)] aspect-[1467/1500] w-[max(160px,min(100vw,calc((100svh-302px)*0.978)))] will-change-transform md:bottom-[-7.2%] md:w-[min(calc((100svh-72px+var(--rows))*1.079),68.4vw)]">
+                            {/* Progressive blur: the head stays sharp and the body dissolves, as three
+                                copies of the image, most blurred at the bottom of the stack. Each fades
+                                out over a layer that's already opaque there; two layers fading across
+                                each other would let the pale background show through as a band. Values
+                                are in the horse's own units so they scale with it, and were tuned by
+                                scoring against the Figma export. */}
+                            <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_60%,#000_65%)] blur-[1.64cqw]" />
+                            <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_45%,#000_50%,#000_65%,transparent_82%)] blur-[0.55cqw]" />
+                            <Image src={hero.object.src} alt="" fill preload sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
+                            {/* The design's glints on the head and mane, at the strength that matches its export. */}
+                            <span className="absolute top-[49.1%] left-[87.6%] h-[22.3%] w-[9%] origin-top-left rotate-[10.63deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
+                            <span className="absolute top-[20.8%] left-[75.9%] h-[11.4%] w-[4.1%] origin-top-left -rotate-[37.61deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
+                        </HorseFloat>
+                    </div>
                 </div>
 
                 <div className="absolute inset-x-0 bottom-0 h-[45%] bg-[linear-gradient(0deg,#00021C_53%,rgba(0,6,39,0)_100%)] md:top-[45.26%] md:bottom-auto md:h-[84%] md:bg-[linear-gradient(0deg,#00021C_29.53%,rgba(0,6,39,0)_100%)]" />

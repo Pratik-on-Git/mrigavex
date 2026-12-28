@@ -28,6 +28,17 @@ export default function HorseFloat({ className, children }: { className?: string
         const section = horse?.closest("section")
         if (!horse || !section || prefersReducedMotion()) return
 
+        // On a slow connection the picture can arrive after the hero's opening. Then it fades in
+        // instead of popping up.
+        const images = [...horse.querySelectorAll("img")]
+        let gone = false
+        if (images.some((image) => !image.complete)) {
+            gsap.set(horse, { opacity: 0 })
+            Promise.allSettled(images.map((image) => image.decode())).then(() => {
+                if (!gone) gsap.to(horse, { opacity: 1, duration: 1.2, ease: "power2.out", clearProps: "opacity" })
+            })
+        }
+
         let previous = 0
         let seconds = 0
         // From -1 to 1 across the section, both ways.
@@ -82,11 +93,13 @@ export default function HorseFloat({ className, children }: { className?: string
         section.addEventListener("pointerleave", onPointerLeave)
 
         return () => {
+            gone = true
+            gsap.killTweensOf(horse)
             gsap.ticker.remove(tick)
             visible.disconnect()
             section.removeEventListener("pointermove", onPointerMove)
             section.removeEventListener("pointerleave", onPointerLeave)
-            gsap.set(horse, { clearProps: "transform,transformOrigin" })
+            gsap.set(horse, { clearProps: "opacity,transform,transformOrigin" })
         }
     }, [])
 
