@@ -7,7 +7,7 @@ const rawUrl = process.env.NEXT_PUBLIC_SITE_URL || (vercelHost ? `https://${verc
 
 export const SITE = {
     name: "MRIGAVEX",
-    title: "MRIGAVEX — Technology. Transformation. Advisory.",
+    title: "MRIGAVEX - Technology. Transformation. Advisory.",
     // Public contact address, from the design.
     email: "contact@velantis-tech.com",
     description: "Independent senior advisory across AI strategy, financial transformation and responsible venture growth.",

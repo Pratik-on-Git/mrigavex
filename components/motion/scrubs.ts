@@ -101,11 +101,13 @@ export function watchStack() {
             onUpdate: ({ progress }) => {
                 // Out of sight by the end, so it goes back to its place for links and the menu.
                 if (progress === 0 || progress === 1) return clear()
-                const shift = Math.round(progress * LAG * window.innerHeight * devicePixelRatio) / devicePixelRatio
+                // Slow to build up, so that what's still being read stays put and bright.
+                const covered = progress * progress
+                const shift = Math.round(covered * LAG * window.innerHeight * devicePixelRatio) / devicePixelRatio
                 if (!shade.isConnected) under.append(shade)
                 under.style.willChange = "transform"
                 under.style.transform = `translate3d(0, ${shift}px, 0)`
-                shade.style.opacity = String(progress * DIM)
+                shade.style.opacity = String(covered * DIM)
                 // Never more than what's behind the corners. In whole pixels, because each new
                 // size repaints the section.
                 round(Math.round(Math.min(CORNER * (1 - progress), shift)))

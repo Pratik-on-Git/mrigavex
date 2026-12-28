@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
 export default function ArrowCircle({ className }: { className?: string }) {
     return (
         <span aria-hidden className="flex size-6 shrink-0 items-center justify-center">
-            <span className={cn("flex size-5 items-center justify-center rounded-full", className)}>
+            <span className={cn("arrow-disc flex size-5 items-center justify-center rounded-full", className)}>
                 <IconSwap icon={ArrowRightIcon} className="size-3" strokeWidth={2.75} />
             </span>
         </span>

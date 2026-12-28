@@ -9,9 +9,10 @@ import { contactTopicQuery } from "@/routes/WebsiteRoute"
 // follows, and the anchor stays a plain same-page "#contact" link so Lenis
 // glides there; a query in the href itself would reload the page. The hash is
 // repeated in replaceState so a refresh still lands on the form.
-export default function TopicLink({ topic, className, children }: { topic: LeadSource; className?: string; children: ReactNode }) {
+// `button` is the hover style of a main button (components/motion/buttons.ts).
+export default function TopicLink({ topic, button, className, children }: { topic: LeadSource; button?: string; className?: string; children: ReactNode }) {
     return (
-        <a href="#contact" className={className} onClick={() => window.history.replaceState(null, "", `${contactTopicQuery(topic)}#contact`)}>
+        <a href="#contact" data-button={button} className={className} onClick={() => window.history.replaceState(null, "", `${contactTopicQuery(topic)}#contact`)}>
             {children}
         </a>
     )

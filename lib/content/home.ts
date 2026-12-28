@@ -155,7 +155,7 @@ export const HOME_CONTENT = {
         moreLabel: "Know more about Dr. Sudip Lahiri",
         moreHref: null as string | null,
         bio: [
-            "Dr. Sudip Kumar Lahiri is the founder of Velantis Tech, bringing nearly three decades of senior enterprise leadership experience in technology transformation across Europe, the United Kingdom, Asia, and beyond. He has led some of the most consequential technology transformation programmes at tier-1 financial institutions — combining deep strategic thinking with the hands-on delivery experience that is rare at the senior advisory level.",
+            "Dr. Sudip Kumar Lahiri is the founder of Velantis Tech, bringing nearly three decades of senior enterprise leadership experience in technology transformation across Europe, the United Kingdom, Asia, and beyond. He has led some of the most consequential technology transformation programmes at tier-1 financial institutions - combining deep strategic thinking with the hands-on delivery experience that is rare at the senior advisory level.",
             "His expertise spans AI and digital transformation, Fintech strategy, core banking platform modernisation, capital markets technology, payments innovation, and the full lifecycle of large-scale enterprise technology programmes. He is a recognised thought leader on the intersection of emerging technology and regulated financial services, with active roles in industry bodies and international business forums.",
         ],
     },

@@ -30,10 +30,10 @@ ${detailRows([
         ["Reference", esc(lead.ticketId)],
         ["Name", esc(lead.name)],
         ["Email", link(lead.email, `mailto:${lead.email}`)],
-        ["Organisation", esc(lead.organisation || "—")],
+        ["Organisation", esc(lead.organisation || "-")],
         ["Phone", lead.phone ? link(lead.phone, `tel:${lead.phone.replace(/[^\d+]/g, "")}`) : ""],
         ["About", esc(inquiryLabel(lead.inquiryType))],
-        ["From link", esc(lead.source || "—")],
+        ["From link", esc(lead.source || "-")],
         ["Received", esc(formatDateTime(lead.createdAt))],
         ["Message", nl2br(lead.message)],
     ])}

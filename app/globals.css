@@ -371,6 +371,12 @@
 .icon-swap[data-direction="up"] > :last-child {
   translate: 0 110%;
 }
+[data-hot] .icon-swap[data-direction="right"] > :first-child {
+  translate: 110% 0;
+}
+[data-hot] .icon-swap > :last-child {
+  translate: 0 0;
+}
 @media (hover: hover) {
   a:hover .icon-swap[data-direction="right"] > :first-child {
     translate: 110% 0;
@@ -400,10 +406,73 @@
     }
   }
 }
+[data-button] .label-roll > span::after {
+  color: inherit;
+}
+[data-hot] .label-roll > span {
+  translate: 0 -100%;
+}
 @media (hover: hover) {
-  a:hover > .label-roll > span {
+  a:not([data-button]):hover > .label-roll > span {
     translate: 0 -100%;
   }
+}
+
+/* The main buttons (components/motion/buttons.ts). The value of data-button says what floods
+   them; --hot-ink is the label on it, and --hot-disc the arrow in its circle. */
+[data-button] {
+  position: relative;
+  isolation: isolate;
+  transition: color 0.35s;
+  & .arrow-disc {
+    transition: background-color 0.35s, color 0.35s;
+  }
+}
+[data-button="dark"] {
+  --hot-fill: linear-gradient(97deg, #73c2ff, #7c82ff);
+  --hot-ink: var(--color-mx-night);
+  --hot-disc: var(--color-mx-lilac);
+}
+[data-button="light"] {
+  /* No lighter, or white text on it gets hard to read under the light. */
+  --hot-fill: linear-gradient(97deg, var(--color-mx-cobalt), #4048dc);
+  --hot-glow: rgb(255 255 255 / 0.15);
+  --hot-ink: #fff;
+  --hot-disc: var(--color-mx-cobalt);
+}
+[data-button="clear"] {
+  --hot-fill: #fff;
+  --hot-glow: rgb(149 155 255 / 0.4);
+  --hot-ink: var(--color-mx-navy);
+}
+[data-button="pill"] {
+  --hot-fill: var(--color-mx-navy);
+  --hot-ink: #fff;
+}
+[data-hot] {
+  color: var(--hot-ink);
+  & .arrow-disc {
+    background: var(--hot-ink);
+    color: var(--hot-disc);
+  }
+}
+/* Between the button's own background and its label. */
+.button-flood {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: clip;
+  border-radius: inherit;
+  background: var(--hot-fill);
+  pointer-events: none;
+}
+.button-glow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(closest-side, var(--hot-glow, rgb(255 255 255 / 0.35)), transparent);
 }
 
 /* The field's line lights up from the left when it's focused. It's painted under the border,

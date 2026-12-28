@@ -1,3 +1,4 @@
+import RollLabel from "@/components/motion/RollLabel"
 import { HOME_CONTENT } from "@/lib/content/home"
 import { ArrowCutout } from "./ArrowCircle"
 import VisionBackdrop from "./backdrop/VisionBackdrop"
@@ -17,12 +18,12 @@ export default function Vision() {
                     <a
                         href="#contact"
                         data-reveal="rise"
-                        data-magnetic
-                        className="gradient-outline-clear -m-px flex h-[58px] min-w-[236px] items-center justify-center gap-2.5 px-6 font-medium whitespace-nowrap transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [--fill:linear-gradient(97.63deg,rgba(32,36,99,0.59)_0%,rgba(56,115,160,0.59)_100%)] [--outline-gradient:linear-gradient(132.48deg,#5B5FAD_0%,#63BBFF_87%)]"
+                        data-button="clear"
+                        className="gradient-outline-clear -m-px flex h-[58px] min-w-[236px] items-center justify-center gap-2.5 px-6 font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [--fill:linear-gradient(97.63deg,rgba(32,36,99,0.59)_0%,rgba(56,115,160,0.59)_100%)] [--outline-gradient:linear-gradient(132.48deg,#5B5FAD_0%,#63BBFF_87%)]"
                     >
                         {/* Figma's "leading-trim": centred on the capitals, not the line box. The
                             half pixel makes up for browsers rounding the font's height. */}
-                        <span className="relative -top-[0.5px] leading-5 [text-box:trim-both_cap_alphabetic]">{vision.cta}</span>
+                        <span className="relative -top-[0.5px] leading-5 [text-box:trim-both_cap_alphabetic]"><RollLabel>{vision.cta}</RollLabel></span>
                         <ArrowCutout />
                     </a>
                 </div>

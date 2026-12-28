@@ -19,10 +19,10 @@ export default function ErrorContent({ error, retry }: { error: unknown; retry: 
             {/* Error files can't export metadata. React moves this into the head. */}
             <title>{`${statusPage(500).title.replace(/\.$/, "")} | ${SITE.name}`}</title>
             <StatusContent code={500} reference={errorDigest(error)}>
-                <button type="button" onClick={retry} className={primaryButtonClass}>
+                <button type="button" onClick={retry} data-button="light" className={primaryButtonClass}>
                     Try again
                 </button>
-                <a href={WEBSITE_HOME} className={secondaryButtonClass}>
+                <a href={WEBSITE_HOME} data-button="dark" className={secondaryButtonClass}>
                     Home
                 </a>
             </StatusContent>

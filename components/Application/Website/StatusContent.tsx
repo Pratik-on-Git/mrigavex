@@ -6,9 +6,9 @@ import { WEBSITE_CONTACT, WEBSITE_HOME } from "@/routes/WebsiteRoute"
 import SectionLink from "./SectionLink"
 
 const buttonClass =
-    "flex h-14 cursor-pointer items-center rounded-lg px-6 font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac"
-export const primaryButtonClass = `${buttonClass} bg-white text-mx-navy hover:opacity-90`
-export const secondaryButtonClass = `${buttonClass} border border-mx-line text-mx-lilac hover:bg-white/5`
+    "flex h-14 cursor-pointer items-center rounded-lg px-6 font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac"
+export const primaryButtonClass = `${buttonClass} bg-white text-mx-navy`
+export const secondaryButtonClass = `${buttonClass} border border-mx-line text-mx-lilac`
 
 type StatusContentProps = {
     code: StatusCode
@@ -39,10 +39,10 @@ export default function StatusContent({ code, reference, children }: StatusConte
                 <div className="mt-8 flex flex-wrap gap-3">
                     {children ?? (
                         <>
-                            <Link href={WEBSITE_HOME} transitionTypes={PAGE_FORWARD} className={primaryButtonClass}>
+                            <Link href={WEBSITE_HOME} transitionTypes={PAGE_FORWARD} data-button="light" className={primaryButtonClass}>
                                 Home
                             </Link>
-                            <SectionLink href={WEBSITE_CONTACT} className={secondaryButtonClass}>
+                            <SectionLink href={WEBSITE_CONTACT} data-button="dark" className={secondaryButtonClass}>
                                 Contact
                             </SectionLink>
                         </>

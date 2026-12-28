@@ -248,7 +248,7 @@ function LeadView({ lead, crumbs }: { lead: LeadDTO; crumbs: { href?: string; la
                                     onChange={(e) => setNotes(e.target.value)}
                                     rows={5}
                                     className="min-h-28"
-                                    placeholder="Quotes, call notes, next steps — only you see these."
+                                    placeholder="Quotes, call notes, next steps - only you see these."
                                 />
                             </label>
 
@@ -294,7 +294,7 @@ function LeadView({ lead, crumbs }: { lead: LeadDTO; crumbs: { href?: string; la
                                 <span className="font-mono">{lead.ticketId}</span>
                                 <IconButton label="Copy reference" onClick={() => copy(lead.ticketId, "Reference")} />
                             </Detail>
-                            <Detail label="From link">{lead.source || "—"}</Detail>
+                            <Detail label="From link">{lead.source || "-"}</Detail>
                         </dl>
                         <div className="mt-5 grid gap-2">
                             <a href={`mailto:${lead.email}?subject=${replySubject}`} className={cn(buttonVariants())}>

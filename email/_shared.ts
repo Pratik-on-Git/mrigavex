@@ -54,7 +54,7 @@ ${rows
     .map(
         ([label, value]) => `  <tr>
     <td valign="top" style="padding:8px 12px 8px 0;width:120px;font-family:${MAIL.font};font-size:13px;color:${MAIL.muted};border-bottom:1px solid ${MAIL.border};">${esc(label)}</td>
-    <td valign="top" style="padding:8px 0;font-family:${MAIL.font};font-size:14px;line-height:1.55;color:${MAIL.ink};border-bottom:1px solid ${MAIL.border};word-break:break-word;">${value || "&mdash;"}</td>
+    <td valign="top" style="padding:8px 0;font-family:${MAIL.font};font-size:14px;line-height:1.55;color:${MAIL.ink};border-bottom:1px solid ${MAIL.border};word-break:break-word;">${value || "-"}</td>
   </tr>`
     )
     .join("\n")}

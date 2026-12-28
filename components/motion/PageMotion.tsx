@@ -5,7 +5,7 @@ import { gsap } from "gsap"
 import { ScrollTrigger } from "gsap/ScrollTrigger"
 import { useLenis } from "lenis/react"
 import { prefersReducedMotion } from "@/lib/reducedMotion"
-import { watchMagnets } from "./magnetic"
+import { watchButtons } from "./buttons"
 import { watchReveals } from "./reveals"
 import { watchDrifts, watchLit, watchStack } from "./scrubs"
 
@@ -36,7 +36,7 @@ function steadyLinks() {
 
 // Runs the motion a public page asks for with data attributes, so that sections stay server
 // components: data-reveal and data-reveal-each (reveals.ts), data-drift, data-lit and data-stack
-// (scrubs.ts), data-magnetic (magnetic.ts). Goes after the page's content. With reduced motion
+// (scrubs.ts), data-button (buttons.ts). Goes after the page's content. With reduced motion
 // or without JavaScript, the page is simply there.
 export default function PageMotion() {
     const lenis = useLenis()
@@ -55,7 +55,7 @@ export default function PageMotion() {
     // Before paint, or what's about to wait would show first.
     useLayoutEffect(() => {
         if (prefersReducedMotion()) return
-        const cleanups = [watchMagnets(), steadyLinks(), watchLit()]
+        const cleanups = [steadyLinks(), watchLit()]
         const context = gsap.context((self) => {
             watchDrifts()
             cleanups.push(watchReveals(self))
@@ -72,6 +72,9 @@ export default function PageMotion() {
             stop()
         }
     }, [])
+
+    // Also with reduced motion, which gets the colours without the movement.
+    useEffect(() => watchButtons({ still: prefersReducedMotion() }), [])
 
     // Told by Lenis directly, or whatever follows the scroll would be a frame late and tremble.
     useEffect(() => lenis?.on("scroll", ScrollTrigger.update), [lenis])

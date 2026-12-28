@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 import Image from "next/image"
 import { GlobeIcon, PlusIcon } from "lucide-react"
+import RollLabel from "@/components/motion/RollLabel"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
 import HeroBackdrop from "./backdrop/HeroBackdrop"
@@ -108,11 +109,11 @@ export default function HomeHero() {
                         </p>
                         <a
                             href="#contact"
-                            data-magnetic
+                            data-button="dark"
                             style={{ "--line": 1 } as CSSProperties}
-                            className="opening-rise mt-[clamp(12px,1.9svh,16px)] flex h-14 w-full max-w-[261px] items-center justify-center gap-2.5 rounded-lg border border-[#2A30B8] bg-[linear-gradient(97.63deg,rgba(32,36,99,0.39)_0%,rgba(10,13,57,0.39)_100%)] px-6 font-medium whitespace-nowrap text-mx-lilac transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac md:mt-[clamp(12px,2.58svh,19px)]"
+                            className="opening-rise mt-[clamp(12px,1.9svh,16px)] flex h-14 w-full max-w-[261px] items-center justify-center gap-2.5 rounded-lg border border-[#2A30B8] bg-[linear-gradient(97.63deg,rgba(32,36,99,0.39)_0%,rgba(10,13,57,0.39)_100%)] px-6 font-medium whitespace-nowrap text-mx-lilac focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac md:mt-[clamp(12px,2.58svh,19px)]"
                         >
-                            {hero.cta}
+                            <RollLabel>{hero.cta}</RollLabel>
                             <ArrowCircle className="bg-[#ABAFE8] text-mx-night" />
                         </a>
                     </div>

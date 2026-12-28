@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { MenuIcon } from "lucide-react"
+import RollLabel from "@/components/motion/RollLabel"
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { cn } from "@/lib/utils"
 import { WEBSITE_CONTACT } from "@/routes/WebsiteRoute"
@@ -60,7 +61,7 @@ function useActiveSection(page: string) {
 }
 
 const letsTalkClass =
-    "gradient-outline -m-px flex h-[43px] min-w-[96px] items-center justify-center px-5 text-xs font-medium text-mx-lilac transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac [--fill:linear-gradient(97.63deg,#202463_0%,#0A0D39_100%)] [--outline-gradient:linear-gradient(107.1deg,#5000FD_0%,#070C47_100%)]"
+    "gradient-outline -m-px flex h-[43px] min-w-[96px] items-center justify-center px-5 text-xs font-medium text-mx-lilac focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac [--fill:linear-gradient(97.63deg,#202463_0%,#0A0D39_100%)] [--outline-gradient:linear-gradient(107.1deg,#5000FD_0%,#070C47_100%)]"
 
 export default function HeaderNav() {
     const [page, setPage] = useState("")
@@ -86,23 +87,21 @@ export default function HeaderNav() {
                                         active === item.id ? "text-mx-lilac" : "text-[#717171]"
                                     )}
                                 >
-                                    <span className="label-roll">
-                                        <span data-label={item.label}>{item.label}</span>
-                                    </span>
+                                    <RollLabel>{item.label}</RollLabel>
                                 </SectionLink>
                             </li>
                         ))}
                     </ul>
                 </nav>
-                <SectionLink href={WEBSITE_CONTACT} data-magnetic className={letsTalkClass}>
-                    Let’s Talk
+                <SectionLink href={WEBSITE_CONTACT} data-button="dark" className={letsTalkClass}>
+                    <RollLabel>Let’s Talk</RollLabel>
                 </SectionLink>
             </div>
 
             {/* Phones: Let's Talk stays visible, the links move into a sheet. */}
             <div className="flex items-center gap-3 md:hidden">
-                <SectionLink href={WEBSITE_CONTACT} className={letsTalkClass}>
-                    Let’s Talk
+                <SectionLink href={WEBSITE_CONTACT} data-button="dark" className={letsTalkClass}>
+                    <RollLabel>Let’s Talk</RollLabel>
                 </SectionLink>
                 <Sheet open={open} onOpenChange={setOpen}>
                     <SheetTrigger aria-label="Open menu" className="flex size-10 items-center justify-center rounded-lg text-mx-lilac">

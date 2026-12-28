@@ -7,6 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod"
 import { CopyIcon } from "lucide-react"
 import { toast } from "sonner"
 import DrawnCheck from "@/components/motion/DrawnCheck"
+import RollLabel from "@/components/motion/RollLabel"
 import ScrambleText from "@/components/motion/ScrambleText"
 import Spinner from "@/components/motion/Spinner"
 import { ApiError, apiFetch } from "@/lib/apiClient"
@@ -118,7 +119,7 @@ const ContactForm = () => {
                         : `${error.message}${error.status === 0 ? " Your message is still here." : ""}`
                 )
             } else {
-                setFormError("Something went wrong. Your message is still here — please try again.")
+                setFormError("Something went wrong. Your message is still here - please try again.")
             }
         } finally {
             setSubmitting(false)
@@ -144,7 +145,7 @@ const ContactForm = () => {
                             navigator.clipboard
                                 ?.writeText(ticketId)
                                 .then(() => toast.success("Reference copied."))
-                                .catch(() => toast.error("Couldn't copy — select it instead."))
+                                .catch(() => toast.error("Couldn't copy - select it instead."))
                         }
                     >
                         <CopyIcon className="size-4" />
@@ -251,11 +252,12 @@ const ContactForm = () => {
 
             <button
                 type="submit"
+                data-button="light"
                 disabled={submitting}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-white font-medium text-mx-navy transition-colors hover:bg-mx-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-lg bg-white font-medium text-mx-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:opacity-70"
             >
                 {submitting && <Spinner className="size-4" />}
-                {submitting ? "Sending…" : "Send us an email"}
+                <RollLabel>{submitting ? "Sending…" : "Send us an email"}</RollLabel>
             </button>
         </form>
     )

@@ -12,18 +12,18 @@ const valid = (value: string | Date | null | undefined) => {
 
 export const formatDateTime = (value: string | Date | null | undefined) => {
     const date = valid(value)
-    return date ? dateTime.format(date) : "—"
+    return date ? dateTime.format(date) : "-"
 }
 
 export const formatDate = (value: string | Date | null | undefined) => {
     const date = valid(value)
-    return date ? dateOnly.format(date) : "—"
+    return date ? dateOnly.format(date) : "-"
 }
 
 // "just now", "5 minutes ago", "yesterday"; full date after a week.
 export const formatRelative = (value: string | Date | null | undefined, now = Date.now()) => {
     const date = valid(value)
-    if (!date) return "—"
+    if (!date) return "-"
     const seconds = Math.round((date.getTime() - now) / 1000)
     const abs = Math.abs(seconds)
     if (abs < 45) return "just now"

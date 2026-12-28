@@ -1,4 +1,5 @@
 import IconSwap from "@/components/motion/IconSwap"
+import RollLabel from "@/components/motion/RollLabel"
 import { ArrowRightIcon, Link2Icon } from "lucide-react"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
@@ -35,9 +36,10 @@ export default function Expertise() {
                                 <p className="mt-6 mb-8 leading-[21px] text-mx-sky">{card.body}</p>
                                 <TopicLink
                                     topic={card.topic}
-                                    className="mt-auto flex h-14 items-center justify-between gap-2.5 rounded-lg bg-white px-6 font-medium text-mx-navy transition-colors hover:bg-mx-mist focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                                    button="light"
+                                    className="mt-auto flex h-14 items-center justify-between gap-2.5 rounded-lg bg-white px-6 font-medium text-mx-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                                 >
-                                    {card.cta}
+                                    <RollLabel>{card.cta}</RollLabel>
                                     <ArrowCircle className="bg-mx-navy text-white" />
                                 </TopicLink>
                             </div>
@@ -54,9 +56,10 @@ export default function Expertise() {
                                 <Link2Icon className="size-[45px] -rotate-45 text-[#318ED5]" strokeWidth={2.25} aria-hidden />
                                 <a
                                     href="#contact"
-                                    className="flex h-14 items-center rounded-full bg-[linear-gradient(95.03deg,#318ED5_0%,#8187EA_100%)] px-[33px] text-base font-medium tracking-normal whitespace-nowrap text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-navy"
+                                    data-button="pill"
+                                    className="flex h-14 items-center rounded-full bg-[linear-gradient(95.03deg,#318ED5_0%,#8187EA_100%)] px-[33px] text-base font-medium tracking-normal whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-navy"
                                 >
-                                    {practice.pill}
+                                    <RollLabel>{practice.pill}</RollLabel>
                                 </a>
                             </span>{" "}
                             {practice.titleEnd}

@@ -27,7 +27,7 @@ export async function GET(request: Request) {
         await connectDB()
         const total = await LeadModel.countDocuments(filter)
         if (total > LEAD_LIMITS.exportMax) {
-            return response(false, 413, `That's ${total} leads — narrow the filters to ${LEAD_LIMITS.exportMax} or fewer to export.`)
+            return response(false, 413, `That's ${total} leads - narrow the filters to ${LEAD_LIMITS.exportMax} or fewer to export.`)
         }
 
         const leads = await LeadModel.find(filter).sort(sort).lean()

@@ -44,7 +44,7 @@ app/
   api/auth/{login,verify-otp,resend-otp,logout,logout-all,me,change-password}/route.ts
   api/lead/route.ts (GET admin list · POST public form), get/[id], update, mark-read, delete, export, stats
 components/ui/                      shadcn primitives (+ native-select.tsx)
-components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse, Spinner, LoadingBar, PageTransition, whenSeen
+components/motion/                  reusable effects: Odometer, DrawnCheck, ScrambleText (+ scramble.ts), Collapse, Spinner, LoadingBar, PageTransition, whenSeen; PageMotion (+ reveals, scrubs, splitText, buttons), IconSwap, RollLabel
 components/Application/Website/     Header(+HeaderNav), Footer, Logo, StatusContent, ErrorContent, contact/ContactForm, home/ (HomeHero, Perspective, Expertise, Vision, Leadership, ContactSection, TopicLink, ArrowCircle, Insights, particles/, backdrop/, insights/)
 components/Application/Admin/       AdminShell, AdminProviders, PageHeader, AdminEmptyState, ConfirmDialog, TrashView, leads/*, dashboard/*, settings/*
 components/Application/Auth/        LoginFlow
@@ -114,14 +114,27 @@ proxy.ts
 
 ## Motion components (`components/motion/`)
 
-- **Everything that animates uses GSAP, and everything that scrolls uses Lenis** (the client's decision). Still CSS: hover and focus states, and the shadcn overlays in `components/ui`, because Base UI waits for their CSS animations before it closes them. The WebGL graphics keep their own springs and shaders, on `gsap.ticker`.
+- **Everything that animates uses GSAP, and everything that scrolls uses Lenis** (the client's decision). Still CSS: hover and focus states, the hero's opening (it starts before scripts load), and the shadcn overlays in `components/ui`, because Base UI waits for their CSS animations before it closes them. The WebGL graphics keep their own springs and shaders, on `gsap.ticker`.
 - Small, take props, and know nothing about leads or page copy. Each one handles reduced motion itself: the global rule in `globals.css` covers neither JavaScript animations nor delays, so ask `prefersReducedMotion()` (`lib/reducedMotion.ts`).
 - `Odometer` (stat cards, sidebar badge, the figures in the Perspective proof row): GSAP moves each digit's strip through `--digit`. Rolls up from 0 when it appears, then between values; `trigger="view"` waits until it's scrolled to (`whenSeen`). Takes the same width as plain text, so the design's spacing holds. Screen readers get an `sr-only` number.
 - `DrawnCheck` (contact form success, password changed toast): lucide's CircleCheck shapes. Fully drawn without the animation. GSAP rounds lengths to whole pixels, and these lines are 1 long, so the tweens need `autoRound: false`.
 - `ScrambleText` (first line of the Perspective headline, the lead reference): the real text stays in the page and holds the space. The letters are drawn at positions measured from it, because laying them out again loses the kerning and wrapped the headline. Not for gradient-filled text, so not the hero.
-- `whenSeen` (both of the above, on scroll): registers GSAP's ScrollTrigger and plays an effect once, from either direction, when the element passes 88% of the screen. Already on screen at load: no effect. A link that jumps past it doesn't use it up. Reuse it for new scroll effects. ScrollTrigger follows the native scroll events Lenis makes, so it needs no wiring.
+- `whenSeen` (both of the above, on scroll): registers GSAP's ScrollTrigger and plays an effect once, from either direction, when the element passes 88% of the screen. Any part of it on screen at load: no effect. A link that jumps past it doesn't use it up. Reuse it for new scroll effects. `PageMotion` also has Lenis call `ScrollTrigger.update`, because effects that follow the scroll tremble if they're a frame late.
 - `Collapse` (lead rows): for table rows, `p-0` on the cells and a `Collapse` with the padding in each. `LeadsTable.foldAway` folds only after the server confirms, waits `COLLAPSE_MS`, refetches, then forgets the ids; without that last step a restored lead would stay folded.
 - Agreed next, not built: swipe actions on the phone lead cards, and an admin-only dark mode toggle that spreads from the button. The public site stays in its Figma colours.
+
+## Page motion (`PageMotion`)
+
+- Sections stay server components and ask for motion with data attributes. `PageMotion`, in `(website)/template.tsx`, finds them and runs them, so new public pages get it too. The idea is that the page moves the way the copy talks: "Think Clearly." comes into focus, "Move Deliberately." takes its time, "Tech moves fast." is quick and "Experience moves further." is slow. The client asked for the UI to stay as it is, so nothing may be left on an element once it's done.
+- `data-reveal="…"` (this element) and `data-reveal-each="…"` (each child), once, on scroll: `lines`, `lines-fast`, `lines-slow`, `deliberate`, `focus`, `rise`, `card`, `slide`, `draw` (its border), `uncover` (the portrait), `connect` (the practice headline). Several can be combined. They're in `reveals.ts`. Text that's split must be a single plain string that React doesn't change; use `rise` for the rest. Content that hydrates later (behind `<Suspense>`) isn't found, so put the attribute on a parent outside it.
+- Tied to the scroll (`scrubs.ts`): `data-drift` (the hero's horse, the giant logo), `data-lit` (words light up), and `data-stack` (the section slides over the one before it, which falls behind and dims). `data-stack` sections and the ones before them need `relative`. Mouse only: on touch, scrolling doesn't wait for scripts and it would shake. No scaling, because it blurs the particle graphics. The dimming is an element of its own: as a CSS variable it restyled the whole section every frame.
+- `splitText.ts` instead of GSAP's SplitText, which wrapped some paragraphs differently from the browser, so they jumped at the end.
+- **One owner per element.** GSAP takes over whatever position it finds an element in. When the hero's opening (CSS) and `HorseFloat` (GSAP) shared an element, the horse jumped up to 54px on refresh and stayed off, differently each time. Hence the three nested layers around the horse: drift, opening, float.
+- The opening (`.opening-*` in `globals.css`) plays only on the page the visitor arrives on. `PageMotion` then sets `data-opened` on `<html>`.
+- `steadyLinks` puts a link's target in its place for the moment of the click, or Lenis would aim for where it is mid-motion.
+- **Main buttons:** `data-button="dark|light|clear|pill"` (`buttons.ts`, colours in `globals.css`). Colour floods in from where the mouse enters and drains towards where it leaves, a light follows the mouse, the button leans and gives when pressed. Keyboard focus floods it from the middle, touch only presses, and reduced motion only fades the colour. Put the label in a `RollLabel`. It listens on the document, so buttons added later work, and nothing stays in the page at rest. White labels need the darker fill, or the light makes them hard to read.
+- `IconSwap` (arrows), `RollLabel` (nav and buttons) and `.field-line` (form) are the other hover and focus effects.
+- To verify: compare full-page screenshots with reduced motion on, before and after. Then scroll through with motion and check that no inline styles or `.text-slot` are left, and that positions match the reduced-motion page. For the opening, log the horse's `getBoundingClientRect` on every frame across reloads, with scripts delayed.
 
 ## Share image and icons
 
@@ -172,6 +185,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 - Shared vocabularies (inquiry types, statuses, limits) live **only** in `lib/leadConfig.ts`; schemas **only** in `lib/zodSchema.ts` (used by client and server).
 - Pure modules (`leadConfig`, `zodSchema`, `safeRedirect`, `csv`, `passwordPolicy`, `generateTicketId`, `format`, `content/home`, `statusPages`, `logo`) use relative `./x.ts` imports so `node --test` can load them; everything else uses `@/`.
 - Client fetches go through `lib/apiClient.ts` (`apiFetch` public, `adminFetch` admin — on 401 it clears the cookie and redirects to sign-in with a callback). Admin query keys in `lib/adminQueries.ts`; invalidate those keys after mutations.
+- No em dashes in anything people read (page copy, titles, form messages, admin, emails): use a normal dash " - " (the client's decision).
 - Comments explain *why*, in full sentences, like EnergyFlow. 4-space indent, double quotes, no semicolons.
 
 ## Admin authentication (single owner)

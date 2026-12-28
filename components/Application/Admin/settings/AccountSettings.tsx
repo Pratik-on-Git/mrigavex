@@ -153,7 +153,7 @@ function SignOutEverywhere() {
                 open={open}
                 onOpenChange={setOpen}
                 title="Sign out everywhere?"
-                description="Every device signed in to the admin portal — including this one — will be signed out."
+                description="Every device signed in to the admin portal - including this one - will be signed out."
                 confirmLabel="Sign out everywhere"
                 pending={pending}
                 onConfirm={run}
