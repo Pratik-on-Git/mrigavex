@@ -208,6 +208,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             <div className="relative -mx-(--margin) [--margin:calc(50vw-50cqw)]">
                 <ul
                     ref={trackRef}
+                    data-reveal-each="slide"
                     tabIndex={0}
                     aria-label={label}
                     // The full width of the screen, with the column's margins as padding, so cards
@@ -230,7 +231,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             </div>
 
             {count > 1 && scrolls && (
-                <div className="mt-12 flex justify-end gap-[11px] md:mt-[75px]">
+                <div data-reveal="rise" className="mt-12 flex justify-end gap-[11px] md:mt-[75px]">
                     <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={cn(ARROW, "bg-[#05093B] text-[#4B52EB] enabled:hover:bg-[#13127F] enabled:hover:text-mx-mist")}>
                         <Chevron />
                     </button>

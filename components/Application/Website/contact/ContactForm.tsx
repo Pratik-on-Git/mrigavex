@@ -36,7 +36,7 @@ const labelClass = "block text-sm font-medium text-white"
 const autofillClass = "autofill:bg-clip-text autofill:caret-white autofill:[-webkit-text-fill-color:white]"
 const fieldClass = cn(
     autofillClass,
-    "mt-2 block h-10 w-full border-b border-white/25 bg-transparent text-sm text-white outline-none transition-colors placeholder:text-mx-slate/70 focus:border-mx-lilac aria-invalid:border-red-400"
+    "field-line mt-2 block h-10 w-full border-b border-white/25 text-sm text-white outline-none placeholder:text-mx-slate/70 focus:border-mx-lilac aria-invalid:border-red-400"
 )
 const errorClass = "mt-1.5 text-xs text-red-300"
 

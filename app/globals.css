@@ -291,6 +291,133 @@
   }
 }
 
+/* ── Motion on the public pages ──────────────────────────────────────
+   components/motion/PageMotion runs what scrolls. This is what it needs from CSS,
+   the hero's opening, and hover states. */
+
+/* The slots that lines and words of text rise out of. SplitText clips to the line box, which
+   is tighter than the letters, so it's clipped here instead, with room for "g" and "q". */
+.reveal-line-mask {
+  overflow: visible !important;
+  clip-path: inset(-0.12em -0.15em -0.24em);
+}
+
+/* A section that the next one is sliding over (data-stack). */
+[data-under]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--color-mx-ink);
+  opacity: var(--dim, 0);
+  pointer-events: none;
+}
+
+/* Opening: the light comes up, the horse steps in and the headline rises. In CSS because it
+   starts with the first paint, before any script has loaded. PageMotion marks the page as
+   opened afterwards, so it doesn't run again when the visitor comes back to it. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-opened]) {
+    .opening-shade {
+      animation: opening-shade 1.6s cubic-bezier(0.4, 0, 0.2, 1) backwards;
+    }
+    .opening-horse {
+      animation: opening-horse 2.2s cubic-bezier(0.16, 1, 0.3, 1) 0.15s backwards;
+    }
+    .opening-slot {
+      clip-path: inset(-0.12em -0.15em -0.16em);
+    }
+    .opening-line {
+      animation: opening-line 1.3s cubic-bezier(0.16, 1, 0.3, 1) calc(0.25s + var(--line) * 0.12s) backwards;
+    }
+    .opening-rise {
+      animation: opening-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) calc(0.8s + var(--line) * 0.1s) backwards;
+    }
+  }
+}
+@keyframes opening-shade {
+  from {
+    opacity: 1;
+  }
+}
+@keyframes opening-horse {
+  from {
+    opacity: 0;
+    translate: 9% 3%;
+  }
+}
+@keyframes opening-line {
+  from {
+    transform: translateY(135%) rotate(2.5deg);
+  }
+}
+@keyframes opening-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+/* Hover. Only with a mouse: a tap would leave these stuck halfway. */
+.icon-swap > * {
+  transition: translate 0.55s cubic-bezier(0.65, 0, 0.1, 1);
+}
+.icon-swap[data-direction="right"] > :last-child {
+  translate: -110% 0;
+}
+.icon-swap[data-direction="up"] > :last-child {
+  translate: 0 110%;
+}
+@media (hover: hover) {
+  a:hover .icon-swap[data-direction="right"] > :first-child {
+    translate: 110% 0;
+  }
+  a:hover .icon-swap[data-direction="up"] > :first-child {
+    translate: 0 -110%;
+  }
+  a:hover .icon-swap > :last-child {
+    translate: 0 0;
+  }
+}
+
+/* A label that rolls over to a lilac copy of itself. */
+.label-roll {
+  display: inline-block;
+  clip-path: inset(0);
+  & > span {
+    display: block;
+    position: relative;
+    transition: translate 0.5s cubic-bezier(0.65, 0, 0.1, 1);
+    &::after {
+      content: attr(data-label) / "";
+      position: absolute;
+      top: 100%;
+      left: 0;
+      color: var(--color-mx-lilac);
+    }
+  }
+}
+@media (hover: hover) {
+  a:hover > .label-roll > span {
+    translate: 0 -100%;
+  }
+}
+
+/* The field's line lights up from the left when it's focused. It's painted under the border,
+   which only changes colour once the line has arrived. */
+.field-line {
+  background: linear-gradient(var(--color-mx-lilac), var(--color-mx-lilac)) 0 100% / 0 1px no-repeat border-box;
+  transition: background-size 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s;
+  &:focus {
+    background-size: 100% 1px;
+    transition: background-size 0.6s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s 0.45s;
+  }
+  /* Keeps the browser's autofill background hidden (autofillClass in ContactForm). */
+  &:autofill {
+    background-clip: text;
+  }
+}
+
 /* ── Lenis (smooth scroll) ───────────────────────────────────────────
    The library's recommended stylesheet (lenis/dist/lenis.css, v1.3.27),
    minus two rules on purpose:

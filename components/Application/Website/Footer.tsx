@@ -1,4 +1,5 @@
 import { ArrowUpIcon } from "lucide-react"
+import IconSwap from "@/components/motion/IconSwap"
 import { HOME_CONTENT } from "@/lib/content/home"
 import { SITE } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -29,7 +30,7 @@ const Footer = () => (
                     "focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac"
                 )}
             >
-                <ArrowUpIcon className="size-5" aria-hidden />
+                <IconSwap icon={ArrowUpIcon} direction="up" className="size-5" />
                 Back to top
             </a>
         </div>

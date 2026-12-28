@@ -10,7 +10,7 @@ const BACKGROUND =
 // "Our Talks. Our Perspective.": blog posts and events, from lib/content/home.ts.
 export default function Insights() {
     return (
-        <section id="insights" aria-labelledby="insights-title" className="overflow-hidden text-white" style={{ background: BACKGROUND }}>
+        <section id="insights" data-stack aria-labelledby="insights-title" className="relative overflow-hidden text-white" style={{ background: BACKGROUND }}>
             <div className="site-wrap py-16 md:py-[100px]">
                 <InsightsTabs content={HOME_CONTENT.insights} />
             </div>

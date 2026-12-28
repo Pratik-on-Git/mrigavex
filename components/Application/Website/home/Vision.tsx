@@ -8,14 +8,16 @@ const { vision } = HOME_CONTENT
 // Dark section: "Think Clearly. Move Deliberately." and the four stages.
 export default function Vision() {
     return (
-        <section aria-labelledby="vision-title" className="relative isolate overflow-hidden bg-mx-night text-white">
+        <section data-stack aria-labelledby="vision-title" className="relative isolate overflow-hidden bg-mx-night text-white">
             <VisionBackdrop />
 
             <div className="site-wrap py-16 md:py-[100px]">
                 <div className="flex flex-wrap items-center justify-between gap-6">
-                    <p className="text-xs font-medium uppercase">{vision.eyebrow}</p>
+                    <p data-reveal="lines" className="text-xs font-medium uppercase">{vision.eyebrow}</p>
                     <a
                         href="#contact"
+                        data-reveal="rise"
+                        data-magnetic
                         className="gradient-outline-clear -m-px flex h-[58px] min-w-[236px] items-center justify-center gap-2.5 px-6 font-medium whitespace-nowrap transition-opacity hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white [--fill:linear-gradient(97.63deg,rgba(32,36,99,0.59)_0%,rgba(56,115,160,0.59)_100%)] [--outline-gradient:linear-gradient(132.48deg,#5B5FAD_0%,#63BBFF_87%)]"
                     >
                         {/* Figma's "leading-trim": centred on the capitals, not the line box. The
@@ -25,7 +27,7 @@ export default function Vision() {
                     </a>
                 </div>
 
-                <p className="mt-10 text-[19.2px] leading-[25px] md:mt-6">
+                <p data-reveal-each="lines" className="mt-10 text-[19.2px] leading-[25px] md:mt-6">
                     {vision.intro.map((line) => (
                         <span key={line} className="block">
                             {line}
@@ -34,11 +36,11 @@ export default function Vision() {
                 </p>
 
                 <h2 id="vision-title" className="mt-10 flex flex-col gap-5 text-[clamp(3rem,6.72vw,5.625rem)] leading-[0.95] font-medium tracking-[-0.025em] md:mt-[50px] md:leading-[0.91]">
-                    <span className="text-[#F7F7F7]">{vision.title[0]}</span>
-                    <span className="text-[#BCC0FF]">{vision.title[1]}</span>
+                    <span data-reveal="focus" className="text-[#F7F7F7]">{vision.title[0]}</span>
+                    <span data-reveal="deliberate" className="text-[#BCC0FF]">{vision.title[1]}</span>
                 </h2>
 
-                <ol className="mt-12 grid gap-8 sm:grid-cols-2 md:mt-[75px] lg:grid-cols-4 lg:gap-3">
+                <ol data-reveal-each="slide" className="mt-12 grid gap-8 sm:grid-cols-2 md:mt-[75px] lg:grid-cols-4 lg:gap-3">
                     {vision.steps.map((step) => (
                         <li key={step.title}>
                             <div className="relative isolate aspect-square overflow-hidden rounded-2xl bg-mx-navy">

@@ -12,7 +12,7 @@ const LINE = 0.88
 // eyes. A link that jumps right past it doesn't use it up. Returns the cleanup.
 export function whenSeen(element: HTMLElement, { onWait, onSeen }: { onWait: () => void; onSeen: () => void }) {
     const { top, bottom } = element.getBoundingClientRect()
-    if (bottom > 0 && top < window.innerHeight * LINE) return () => {}
+    if (bottom > 0 && top < window.innerHeight) return () => {}
 
     onWait()
     const trigger = ScrollTrigger.create({

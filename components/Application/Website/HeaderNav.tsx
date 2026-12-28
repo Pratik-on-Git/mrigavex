@@ -86,13 +86,15 @@ export default function HeaderNav() {
                                         active === item.id ? "text-mx-lilac" : "text-[#717171]"
                                     )}
                                 >
-                                    {item.label}
+                                    <span className="label-roll">
+                                        <span data-label={item.label}>{item.label}</span>
+                                    </span>
                                 </SectionLink>
                             </li>
                         ))}
                     </ul>
                 </nav>
-                <SectionLink href={WEBSITE_CONTACT} className={letsTalkClass}>
+                <SectionLink href={WEBSITE_CONTACT} data-magnetic className={letsTalkClass}>
                     Let’s Talk
                 </SectionLink>
             </div>
