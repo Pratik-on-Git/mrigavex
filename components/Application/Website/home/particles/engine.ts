@@ -1,7 +1,8 @@
 import { gsap } from "gsap"
 import { closeCanvas, compiled } from "../backdrop/stage"
 import type { Pause } from "../setupQueue"
-import { rasteriseAway, rasteriseHere, type Raster, type RasterJob } from "./raster"
+import type { Raster, RasterJob } from "./raster"
+import { rasteriseAway, rasteriseHere } from "./rasteriseAway"
 import type { Behaviour, Force, Point, Tile } from "./behaviours"
 
 // The size of a particle, in units: about one CSS pixel on a desktop card, so even a

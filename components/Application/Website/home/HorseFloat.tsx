@@ -45,6 +45,9 @@ export default function HorseFloat({ className, children }: { className?: string
         const lean = { x: 0, y: 0 }
         const target = { x: 0, y: 0 }
 
+        // Growing from the right edge and moving right by as much leaves the nose in place, and
+        // growing from the height of the ears keeps them clear of the header.
+        horse.style.transformOrigin = "100% 6%"
         const tick = () => {
             const now = performance.now()
             // Time off screen doesn't count, so it carries on from where it stopped.
@@ -58,16 +61,14 @@ export default function HorseFloat({ className, children }: { className?: string
             const progress = Math.min(seconds / EASE_IN_SECONDS, 1)
             const strength = progress * progress * (3 - 2 * progress)
             const turn = (seconds / LOOP_SECONDS) * Math.PI * 2
-            gsap.set(horse, {
-                // Growing from the right edge and moving right by as much leaves the nose in place,
-                // and growing from the height of the ears keeps them clear of the header.
-                transformOrigin: "100% 6%",
-                scale: 1 + (strength * MARGIN) / 100,
-                xPercent: strength * (MARGIN + DRIFT.x * Math.cos(turn) + POINTER.x * lean.x),
-                yPercent: strength * (DRIFT.y * Math.sin(turn) + POINTER.y * lean.y),
-                // The nose dips as the horse sinks. The other way round they would cancel out.
-                rotation: -strength * DRIFT.tilt * Math.sin(turn - 0.5),
-            })
+            const x = strength * (MARGIN + DRIFT.x * Math.cos(turn) + POINTER.x * lean.x)
+            const y = strength * (DRIFT.y * Math.sin(turn) + POINTER.y * lean.y)
+            // The nose dips as the horse sinks. The other way round they would cancel out.
+            const tilt = -strength * DRIFT.tilt * Math.sin(turn - 0.5)
+            const scale = 1 + (strength * MARGIN) / 100
+            // Written directly, because gsap.set makes a tween and has the browser work out the
+            // element's styles each time, which on every frame was the page's largest cost.
+            horse.style.transform = `translate3d(${x.toFixed(4)}%, ${y.toFixed(4)}%, 0) rotate(${tilt.toFixed(4)}deg) scale(${scale.toFixed(5)})`
         }
 
         const visible = new IntersectionObserver(([entry]) => {
@@ -99,7 +100,7 @@ export default function HorseFloat({ className, children }: { className?: string
             visible.disconnect()
             section.removeEventListener("pointermove", onPointerMove)
             section.removeEventListener("pointerleave", onPointerLeave)
-            gsap.set(horse, { clearProps: "opacity,transform,transformOrigin" })
+            horse.style.opacity = horse.style.transform = horse.style.transformOrigin = ""
         }
     }, [])
 
