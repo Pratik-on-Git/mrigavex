@@ -3,6 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { gsap } from "gsap"
 import Lenis from "lenis"
+import { ArrowUpRightIcon } from "lucide-react"
+import IconSwap from "@/components/motion/IconSwap"
 import type { InsightItem } from "@/lib/content/home"
 import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
@@ -16,7 +18,11 @@ const DOT = 8
 const OPEN_DOT = 50
 
 // Both arrows are dark at rest and turn light on hover (the client's decision; the design had "next" always light).
-const ARROW = "flex size-[54px] cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac bg-[#05093B] text-[#4B52EB] enabled:hover:bg-mx-mist enabled:hover:text-black disabled:cursor-default disabled:opacity-40"
+const ARROW = "flex size-[54px] shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac bg-[#05093B] text-[#4B52EB] enabled:hover:bg-mx-mist enabled:hover:text-black disabled:cursor-default disabled:opacity-40"
+
+// The link in a card's bottom right corner, in the arrows' colours. Its pseudo-element covers
+// the card, so the whole card can be clicked and hovered.
+const CARD_LINK = "flex size-9 shrink-0 items-center justify-center rounded-full bg-[#05093B] text-[#4B52EB] transition-colors after:absolute after:inset-0 hover:bg-mx-mist hover:text-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac"
 
 // Cards blur and fade out in the margins beside the column. Two blurs on each side, the
 // stronger one further out, so it builds up instead of starting at once.
@@ -218,11 +224,26 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                     className="relative flex snap-x scroll-px-(--margin) px-(--margin) data-start:[&>[data-lead]]:opacity-0 snap-mandatory gap-[50px] overflow-x-auto overscroll-x-contain [mask-clip:no-clip] [mask-image:linear-gradient(to_right,transparent,#000_var(--margin),#000_calc(100%-var(--margin)),transparent)] [scrollbar-width:none] focus-visible:outline-2 focus-visible:outline-offset-8 focus-visible:outline-mx-lilac [&::-webkit-scrollbar]:hidden"
                 >
                     {cards.map((item, i) => (
-                        <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col">
+                        <li key={i} aria-hidden={i < home || i >= home + count || undefined} data-lead={i < home || undefined} className="relative flex min-h-[236px] w-[300px] max-w-[100cqw] flex-none snap-start flex-col">
                             <p className="text-xs leading-[18px] tracking-[1.45px] text-mx-teal uppercase">{item.category}</p>
                             <h3 className="mt-[13px] text-2xl leading-[34px] font-medium tracking-[-0.6px] text-[#F7F7F7]">{item.title}</h3>
                             <p className="mt-[13px] leading-6 text-[#DCE1E7]">{item.summary}</p>
-                            <p className="mt-auto pt-2.5 text-xs leading-[18px] tracking-[1.1px] text-[#A3B2BD] uppercase">{item.meta}</p>
+                            <div className="mt-auto flex items-end justify-between gap-4 pt-2.5">
+                                <p className="text-xs leading-[18px] tracking-[1.1px] text-[#A3B2BD] uppercase">{item.meta}</p>
+                                {item.href && (
+                                    <a
+                                        href={item.href}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        aria-label={`${item.title} (opens in a new tab)`}
+                                        // The loop's copies can be clicked, but Tab only stops at the real cards.
+                                        tabIndex={i < home || i >= home + count ? -1 : undefined}
+                                        className={CARD_LINK}
+                                    >
+                                        <IconSwap icon={ArrowUpRightIcon} direction="up-right" className="size-4" strokeWidth={2.25} />
+                                    </a>
+                                )}
+                            </div>
                         </li>
                     ))}
                 </ul>
@@ -232,11 +253,11 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             </div>
 
             {count > 1 && scrolls && (
-                <div data-reveal="rise" className="mt-12 flex justify-end gap-[11px] md:mt-[75px]">
+                <div data-reveal="rise" className="mt-12 flex justify-end gap-[11px] max-[379px]:gap-1.5 md:mt-[75px]">
                     <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={ARROW}>
                         <Chevron />
                     </button>
-                    <div ref={dotsRef} className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5">
+                    <div ref={dotsRef} className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5 max-[379px]:gap-1 max-[379px]:px-3">
                         {items.map((item, i) => (
                             <button
                                 key={item.title}

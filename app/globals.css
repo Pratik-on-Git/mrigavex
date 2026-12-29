@@ -371,6 +371,9 @@
 .icon-swap[data-direction="up"] > :last-child {
   translate: 0 110%;
 }
+.icon-swap[data-direction="up-right"] > :last-child {
+  translate: -110% 110%;
+}
 [data-hot] .icon-swap[data-direction="right"] > :first-child {
   translate: 110% 0;
 }
@@ -383,6 +386,9 @@
   }
   a:hover .icon-swap[data-direction="up"] > :first-child {
     translate: 0 -110%;
+  }
+  a:hover .icon-swap[data-direction="up-right"] > :first-child {
+    translate: 110% -110%;
   }
   a:hover .icon-swap > :last-child {
     translate: 0 0;

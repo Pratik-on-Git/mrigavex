@@ -16,13 +16,18 @@ const Footer = () => (
                 <Logo className="h-8" />
                 <p className="mt-3 text-lg font-semibold tracking-[0.3em]">{SITE.name}</p>
             </div>
-            <p className="text-sm leading-[1.4] text-mx-slate">
-                {footer.tagline.map((line) => (
-                    <span key={line} className="block">
-                        {line}
-                    </span>
-                ))}
-            </p>
+            <div className="text-sm leading-[1.4] text-mx-slate">
+                <p>
+                    {footer.tagline.map((line) => (
+                        <span key={line} className="block">
+                            {line}
+                        </span>
+                    ))}
+                </p>
+                <a href={`mailto:${SITE.email}`} className="mt-3 inline-block transition-colors hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac">
+                    {SITE.email}
+                </a>
+            </div>
             <a
                 href="#top"
                 className={cn(

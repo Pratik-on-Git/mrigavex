@@ -8,8 +8,7 @@
 // TODO(content): still missing from the design's assets —
 //   • vision.steps images: 01.png, Modular lilac pinwheel, Converging ribbons,
 //     Endless Loop. The steps reuse the expertise graphics, tinted, until then.
-//   • insights: the events, the posts' own pages (cards aren't links yet), and the fourth
-//     post's copy, which is cut off in the design and was completed by us
+//   • insights: the events
 //   • leadership.moreHref (the "Know more" button stays hidden until it's set)
 // All artwork is decorative, so it carries no alt text.
 
@@ -24,8 +23,10 @@ const GRAPHIC = {
     target: "/img/base/target.svg",
 }
 
-// A card in the insights section. `meta` is the reading time, or an event's date and place.
-export type InsightItem = { category: string; title: string; summary: string; meta: string }
+// A card in the insights section. `category` is who published it. `meta` is an article's reading
+// time (at about 225 words a minute), or else what it is and when,
+// or an event's date and place. With an `href` the card links there and shows the arrow.
+export type InsightItem = { category: string; title: string; summary: string; meta: string; href?: string }
 
 export const HOME_CONTENT = {
     hero: {
@@ -172,30 +173,63 @@ export const HOME_CONTENT = {
                 label: "Blogs",
                 empty: "New articles will appear here.",
                 items: [
+                    // Published elsewhere, so the words are the sources' own, shortened. A date is
+                    // left out where the source doesn't show one.
                     {
-                        category: "AI Strategy",
-                        title: "What makes an AI pilot worth scaling?",
-                        summary: "Three questions to ask before moving from a promising pilot to an enterprise rollout.",
-                        meta: "5 min read",
+                        category: "The Irish Times",
+                        title: "Harnessing AI to drive financial services enterprise transformation in Ireland",
+                        summary: "HCLTech reveals AI’s role in boosting banks’ competitive edge with enhanced customer engagement.",
+                        meta: "Sponsored - 5 min read",
+                        href: "https://www.irishtimes.com/sponsored/2025/03/25/harnessing-ai-to-drive-financial-services-enterprise-transformation-in-ireland/",
                     },
                     {
-                        category: "Digital Finance",
-                        title: "Modernising the core without losing momentum",
-                        summary: "How to sequence platform change while protecting day-to-day operations.",
-                        meta: "7 min read",
+                        category: "FStech",
+                        title: "Banking’s GenAI evolution: Beyond the hype, building the future",
+                        summary: "In an era where AI promises to reshape banking’s fundamental operations, how do institutions separate genuine transformation opportunities from temporary trends?",
+                        meta: "Video",
+                        href: "https://www.fstech.co.uk/fst/hcltech-bankings-genai-evolution-qavideo.php",
                     },
                     {
-                        category: "Transformation",
-                        title: "Give the board better signals on transformation",
-                        summary: "Move beyond delivery milestones to see whether customers, teams and operations are better off.",
-                        meta: "4 min read",
+                        category: "Irish Tech News",
+                        title: "We are playing a challenger role",
+                        summary: "Sudip talks about his background, financial services, Brexit, cryptocurrencies and more.",
+                        meta: "Interview",
+                        href: "https://irishtechnews.ie/we-are-playing-a-challenger-role-sudip-lahiri-executive-vice-president-head-europe-uki-financial-services/",
                     },
                     {
-                        category: "Digital Finance",
-                        // The non-breaking space keeps the design's line break.
-                        title: "Turn finance data into faster\u00a0decisions",
-                        summary: "Build a clearer view of performance by connecting trusted data, practical analytics and the choices teams make every day.",
-                        meta: "6 min read",
+                        category: "FinTech Magazine",
+                        title: "How banks can use digital innovation to shape the future",
+                        summary: "Over the past decade, digital transformation has revolutionised the banking, financial services and insurance (BFSI) landscape.",
+                        meta: "3 min read",
+                        href: "https://fintechmagazine.com/venture-capital/how-banks-can-use-digital-innovation-shape-future",
+                    },
+                    {
+                        category: "Tech Observer",
+                        title: "HCL eyes expansion, ties-up with apoBank to acquire German IT Consulting company",
+                        summary: "Once the transaction gets through, HCL Technologies will own 51% while apoBank will own a 49% stake of gbs.",
+                        meta: "2 min read",
+                        href: "https://techobserver.in/news/business/hcl-eyes-expansion-ties-up-with-apobank-to-acquire-german-it-consulting-company-258718/",
+                    },
+                    {
+                        category: "YouTube",
+                        title: "Financial Services - Europe",
+                        summary: "Sudip Lahiri gives a glimpse of our engagements in Europe and how we are helping banks and financial services achieve digital at scale.",
+                        meta: "Video - Dec 2018",
+                        href: "https://www.youtube.com/watch?v=nv7AGjhfuq4",
+                    },
+                    {
+                        category: "Facebook",
+                        title: "Sudip Lahiri - #HCLLithuaniaNEXT",
+                        summary: "Hear from Sudip Lahiri on the inauguration of our largest new shore delivery center in Vilnius, Lithuania.",
+                        meta: "Video",
+                        href: "https://www.facebook.com/HCLTechOfficial/videos/sudip-lahiri-hcllithuanianext/552169172173218/",
+                    },
+                    {
+                        category: "Facebook",
+                        title: "As the world of finance transforms itself for the digital age",
+                        summary: "We are working on some of the most exciting projects with major European financial services organizations. Sudip Lahiri comments on what makes HCL a unique fit for the region.",
+                        meta: "Post",
+                        href: "https://www.facebook.com/HCLTechOfficial/posts/as-the-world-of-finance-transforms-itself-for-the-digital-age-we-are-working-on-/10156782571215985/",
                     },
                 ],
             },

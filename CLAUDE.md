@@ -110,6 +110,7 @@ proxy.ts
 ## Insights (Blogs / Events)
 
 - `home/Insights.tsx` (section, background) → `home/insights/InsightsTabs.tsx` (heading, tab switch) → `InsightsCarousel.tsx`. Cards come from `insights.tabs` in `lib/content/home.ts`; dots, arrows and looping follow the number of entries.
+- Blog cards are pieces published elsewhere, in the sources' own words. An item with `href` gets the arrow in the card's bottom right corner, a link that covers the whole card and opens a new tab.
 - Each tab is also a header link (`/#blogs`, `/#events`): `useTabLinks` opens the tab. Its target is an empty span at the top of the section; only the open tab's has a height, which is what the scroll-spy goes by.
 - The carousel is a native horizontal scroller with scroll snap. Arrows and dots glide with a Lenis instance of its own, which ignores wheels and touch. Snapping is off during a glide, or the browser pulls each step to a card. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
 - The row is as wide as the screen, with the column's margins as padding, so cards bleed off both sides. Over those margins they blur (`EDGE_BLURS`) and fade to transparent (a mask on the row), at the client's request. Until it first moves, `data-start` hides the copies in the left margin, to match the design. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
@@ -229,8 +230,9 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 
 ## Open items / decisions to revisit
 
-- **Stand-ins waiting on the client:** the events (the tab shows a line of text until there are some), the blog posts' own pages (the cards aren't links yet), the fourth post's copy (cut off in the design, completed by us), the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
-- **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Netherland Based" wording, "Den Haag" in the footer, and the contact address/bio naming Velantis Tech rather than MRIGAVEX.
+- **Stand-ins waiting on the client:** the events (the tab shows a line of text until there are some), the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
+- The Irish Tech News card's summary comes from a search listing, because that site blocks automated visits: check it against the article.
+- **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Netherland Based" wording, "Den Haag" in the footer, and the bio naming Velantis Tech rather than MRIGAVEX.
 - The design has no destinations for "Explore …", the practice links or the pathway "+": they go to the contact form with a topic and to the cards. Add detail pages if the client wants them. "Fintech" and "Sectors" in the nav are mapped to the Financial Services card and #practice by assumption.
 - Remote images need `images.remotePatterns` **and** CSP `img-src`; embeds need CSP `frame-src` in `next.config.ts`.
 - No visitor auto-reply email (client chose owner-only alerts). Template pattern exists if wanted later.
