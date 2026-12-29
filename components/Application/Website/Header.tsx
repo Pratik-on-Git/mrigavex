@@ -1,9 +1,22 @@
 import Link from "next/link"
+import { HOME_CONTENT } from "@/lib/content/home"
 import { PAGE_FORWARD } from "@/lib/pageTransitions"
 import { SITE } from "@/lib/site"
 import { WEBSITE_HOME } from "@/routes/WebsiteRoute"
-import HeaderNav from "./HeaderNav"
+import HeaderNav, { type NavItem } from "./HeaderNav"
 import Logo from "./Logo"
+
+// The home page's sections, in page order. The insights tabs (Blogs, Events) come from the
+// content file, so a tab added, renamed or removed there changes the menu too. Built here, on
+// the server, so the page's copy isn't sent to the browser for it.
+const NAV: NavItem[] = [
+    { id: "about", label: "About" },
+    { id: "financial-services", label: "Fintech" },
+    { id: "expertise", label: "Services" },
+    { id: "practice", label: "Sectors" },
+    { id: "leadership", label: "Leadership" },
+    ...HOME_CONTENT.insights.tabs.map(({ id, label }) => ({ id, label })),
+]
 
 // 72px sticky bar from the design, with the page blurred behind it. The name keeps it still
 // while pages change underneath (Page transitions, app/globals.css).
@@ -19,7 +32,7 @@ const Header = () => (
             <Link href={WEBSITE_HOME} transitionTypes={PAGE_FORWARD} aria-label={`${SITE.name} home`}>
                 <Logo />
             </Link>
-            <HeaderNav />
+            <HeaderNav items={NAV} />
         </div>
     </header>
 )

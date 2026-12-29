@@ -15,7 +15,8 @@ const SETTLE_MS = 120
 const DOT = 8
 const OPEN_DOT = 50
 
-const ARROW = "flex size-[54px] cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac disabled:cursor-default disabled:opacity-40"
+// Both arrows are dark at rest and turn light on hover (the client's decision; the design had "next" always light).
+const ARROW = "flex size-[54px] cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac bg-[#05093B] text-[#4B52EB] enabled:hover:bg-mx-mist enabled:hover:text-black disabled:cursor-default disabled:opacity-40"
 
 // Cards blur and fade out in the margins beside the column. Two blurs on each side, the
 // stronger one further out, so it builds up instead of starting at once.
@@ -232,7 +233,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
 
             {count > 1 && scrolls && (
                 <div data-reveal="rise" className="mt-12 flex justify-end gap-[11px] md:mt-[75px]">
-                    <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={cn(ARROW, "bg-[#05093B] text-[#4B52EB] enabled:hover:bg-[#13127F] enabled:hover:text-mx-mist")}>
+                    <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={ARROW}>
                         <Chevron />
                     </button>
                     <div ref={dotsRef} className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5">
@@ -251,7 +252,7 @@ export default function InsightsCarousel({ label, items }: { label: string; item
                             />
                         ))}
                     </div>
-                    <button type="button" aria-label="Next" disabled={!loops && index === count - 1} onClick={() => goTo((from) => from + 1)} className={cn(ARROW, "bg-mx-mist text-black enabled:hover:bg-white")}>
+                    <button type="button" aria-label="Next" disabled={!loops && index === count - 1} onClick={() => goTo((from) => from + 1)} className={ARROW}>
                         <Chevron className="rotate-180" />
                     </button>
                 </div>

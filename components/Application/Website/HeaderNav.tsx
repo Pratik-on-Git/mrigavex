@@ -9,13 +9,8 @@ import { cn } from "@/lib/utils"
 import { WEBSITE_CONTACT } from "@/routes/WebsiteRoute"
 import SectionLink from "./SectionLink"
 
-const NAV = [
-    { id: "about", label: "About" },
-    { id: "financial-services", label: "Fintech" },
-    { id: "expertise", label: "Services" },
-    { id: "practice", label: "Sectors" },
-    { id: "leadership", label: "Leadership" },
-]
+// `id` is the element on the home page the link goes to.
+export type NavItem = { id: string; label: string }
 
 // Rooted at "/" so they work from every page (see SectionLink).
 const hrefOf = (id: string) => `/#${id}`
@@ -31,11 +26,13 @@ function PageWatcher({ onPage }: { onPage: (pathname: string) => void }) {
 // The section under the middle of the screen. A target can sit inside another
 // (the Fintech card is in Services), so the one latest in the document wins.
 // The header outlives the page under it, so the sections are looked up again for each page.
-function useActiveSection(page: string) {
-    const [active, setActive] = useState(NAV[0].id)
+// The insights tabs share one section: only the open one's target has a height (InsightsTabs).
+function useActiveSection(items: NavItem[], page: string) {
+    const [active, setActive] = useState(items[0].id)
 
     useEffect(() => {
-        const targets = NAV.map((item) => document.getElementById(item.id))
+        const targets = items
+            .map((item) => document.getElementById(item.id))
             .filter((node): node is HTMLElement => Boolean(node))
             .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1))
         const visible = new Set<Element>()
@@ -46,16 +43,16 @@ function useActiveSection(page: string) {
                     if (entry.isIntersecting) visible.add(entry.target)
                     else visible.delete(entry.target)
                 }
-                const current = targets.filter((node) => visible.has(node)).at(-1)
+                const current = targets.filter((node) => visible.has(node) && node.offsetHeight > 0).at(-1)
                 if (current) setActive(current.id)
                 // Back above the first section (the hero): nothing is in the band.
-                else if (targets[0] && targets[0].getBoundingClientRect().top > window.innerHeight / 2) setActive(NAV[0].id)
+                else if (targets[0] && targets[0].getBoundingClientRect().top > window.innerHeight / 2) setActive(items[0].id)
             },
             { rootMargin: "-45% 0px -50% 0px" }
         )
         targets.forEach((node) => observer.observe(node))
         return () => observer.disconnect()
-    }, [page])
+    }, [items, page])
 
     return active
 }
@@ -63,9 +60,9 @@ function useActiveSection(page: string) {
 const letsTalkClass =
     "gradient-outline -m-px flex h-[43px] min-w-[96px] items-center justify-center px-5 text-xs font-medium text-mx-lilac focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac [--fill:linear-gradient(97.63deg,#202463_0%,#0A0D39_100%)] [--outline-gradient:linear-gradient(107.1deg,#5000FD_0%,#070C47_100%)]"
 
-export default function HeaderNav() {
+export default function HeaderNav({ items }: { items: NavItem[] }) {
     const [page, setPage] = useState("")
-    const active = useActiveSection(page)
+    const active = useActiveSection(items, page)
     const [open, setOpen] = useState(false)
 
     return (
@@ -77,7 +74,7 @@ export default function HeaderNav() {
             <div className="hidden items-center gap-[50px] md:flex">
                 <nav aria-label="Main">
                     <ul className="flex items-center gap-6">
-                        {NAV.map((item) => (
+                        {items.map((item) => (
                             <li key={item.id}>
                                 <SectionLink
                                     href={hrefOf(item.id)}
@@ -111,7 +108,7 @@ export default function HeaderNav() {
                         <SheetTitle className="text-sm font-medium text-mx-lilac">Menu</SheetTitle>
                         <nav aria-label="Mobile">
                             <ul className="mt-4 flex flex-col">
-                                {NAV.map((item) => (
+                                {items.map((item) => (
                                     <li key={item.id} className="border-b border-white/10">
                                         <SectionLink href={hrefOf(item.id)} onClick={() => setOpen(false)} className="block py-4 text-lg font-medium">
                                             {item.label}

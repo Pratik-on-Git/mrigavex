@@ -1,6 +1,6 @@
 "use client"
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useLayoutEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import { Tabs } from "@base-ui/react/tabs"
 import { gsap } from "gsap"
 import type { HOME_CONTENT } from "@/lib/content/home"
@@ -24,6 +24,32 @@ function Reveal({ animate, children }: { animate: boolean; children: ReactNode }
     return <div ref={ref}>{children}</div>
 }
 
+// Links to a tab ("/#events", in the header) open it; the browser or Lenis does the scrolling.
+// Clicks are followed as well as the address, because clicking a link to the address you're
+// already on changes nothing in it, and the visitor may have switched tabs since.
+function useTabLinks(ids: string[], onLink: (id: string, clicked: boolean) => void) {
+    const follow = useEffectEvent((hash: string, clicked: boolean) => {
+        const id = hash.slice(1)
+        if (ids.includes(id)) onLink(id, clicked)
+    })
+
+    useEffect(() => {
+        const onAddress = () => follow(window.location.hash, false)
+        const onClick = (event: MouseEvent) => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+            const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href*='#']") : null
+            if (link) follow(link.hash, true)
+        }
+        onAddress()
+        window.addEventListener("hashchange", onAddress)
+        document.addEventListener("click", onClick)
+        return () => {
+            window.removeEventListener("hashchange", onAddress)
+            document.removeEventListener("click", onClick)
+        }
+    }, [])
+}
+
 // The heading, the Blogs / Events switch, and the chosen tab's cards. The small label
 // above the heading names the open tab.
 export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT.insights }) {
@@ -32,6 +58,14 @@ export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT
     const [switched, setSwitched] = useState(false)
     const pillRef = useRef<HTMLSpanElement>(null)
     const index = tabs.findIndex((tab) => tab.id === open)
+
+    useTabLinks(
+        tabs.map((tab) => tab.id),
+        (id, clicked) => {
+            if (clicked && id !== open) setSwitched(true)
+            setOpen(id)
+        },
+    )
 
     // The tabs are equal columns, so the pill moves by whole widths of itself.
     useLayoutEffect(() => {
@@ -43,6 +77,12 @@ export default function InsightsTabs({ content }: { content: typeof HOME_CONTENT
                 setOpen(value)
                 setSwitched(true)
             }}>
+            {/* What links to a tab scroll to: the top of the section. The open tab's covers the
+                section, which is how the header knows which of its links to light up. */}
+            {tabs.map((tab) => (
+                <span key={tab.id} id={tab.id} aria-hidden className={cn("pointer-events-none absolute inset-x-0 top-0", tab.id === open && "bottom-0")} />
+            ))}
+
             <div className="grid gap-y-10 lg:grid-cols-[1fr_auto] lg:gap-x-5 lg:gap-y-[50px]">
                 <p data-reveal="rise" className="text-xs font-medium text-mx-lilac uppercase [text-box:trim-both_cap_alphabetic]">{tabs[index].label}</p>
 

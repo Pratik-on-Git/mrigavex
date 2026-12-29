@@ -161,7 +161,8 @@ export const HOME_CONTENT = {
     },
 
     // Each tab's cards, in order. Add or remove entries freely: the dots, the arrows and
-    // the loop follow. `empty` shows while a tab has none.
+    // the loop follow. `empty` shows while a tab has none. The tabs are also links in the
+    // header; `id` is the link's address ("/#events"), so no section may use the same one.
     insights: {
         title: ["Our Talks.", "Our Perspective."],
         intro: "Explore how technology, finance and transformation shape business decisions. We write about where to invest, how to put new technology to work and what makes change stick.",
