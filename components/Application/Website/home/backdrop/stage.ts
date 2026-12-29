@@ -1,4 +1,5 @@
 import { gsap } from "gsap"
+import { toRgb } from "./grid"
 
 // What the Vision and hero backdrops share: compiling a shader that fills the canvas, and
 // running it on screen with a light that follows the pointer.
@@ -33,11 +34,6 @@ export function startProgram(gl: WebGL2RenderingContext, fragment: string) {
 
 export const isLinked = (gl: WebGL2RenderingContext, program: WebGLProgram): boolean => gl.getProgramParameter(program, gl.LINK_STATUS)
 
-export function createProgram(gl: WebGL2RenderingContext, fragment: string) {
-    const program = startProgram(gl, fragment)
-    return isLinked(gl, program) ? program : null
-}
-
 // Calls back once the browser has compiled the programs in the background, so that the page
 // stays responsive meanwhile. Browsers that can't tell are given the next frame. Returns a
 // function that cancels it.
@@ -52,13 +48,20 @@ export function whenCompiled(gl: WebGL2RenderingContext, programs: WebGLProgram[
     return () => gsap.ticker.remove(check)
 }
 
-// "aabbcc…" per column, as the generated files store them, to columns of "#aabbcc".
-export const toColumns = (packed: string[]) => packed.map((column) => column.match(/.{6}/g)!.map((colour) => `#${colour}`))
-
-export function toRgb(colour: string) {
-    const rgb = parseInt(colour.slice(1), 16)
-    return [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
+// The same as a promise. Checks the signal too, because the page can go away meanwhile.
+export async function compiled(gl: WebGL2RenderingContext, program: WebGLProgram, signal: AbortSignal) {
+    await new Promise<void>((resolve) => {
+        const cancel = whenCompiled(gl, [program], resolve)
+        signal.addEventListener("abort", () => {
+            cancel()
+            resolve()
+        }, { once: true })
+    })
+    return !signal.aborted && isLinked(gl, program)
 }
+
+// Browsers limit how many contexts can be open, and free them late on their own.
+export const closeCanvas = (gl: WebGL2RenderingContext) => gl.getExtension("WEBGL_lose_context")?.loseContext()
 
 // Binds a grid of colours as a texture: one texel each, row by row.
 export function bindColours(gl: WebGL2RenderingContext, colours: string[][]) {
@@ -171,7 +174,6 @@ export function runStage({ gl, canvas, section, resize, draw, onFirstFrame, onCo
 
     return () => {
         stop()
-        // Browsers limit how many contexts can be open, and free them late on their own.
-        gl.getExtension("WEBGL_lose_context")?.loseContext()
+        closeCanvas(gl)
     }
 }

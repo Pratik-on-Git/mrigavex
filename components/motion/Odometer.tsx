@@ -9,6 +9,10 @@ import { whenSeen } from "./whenSeen"
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]
 const STAGGER_MS = 50
 
+// Whole numbers only. toLocaleString does the same, but the first use makes the browser load
+// its language data, which held a phone up for 100ms.
+const withCommas = (value: number) => String(value).replace(/\B(?=(\d{3})+$)/g, ",")
+
 type OdometerProps = {
     value: number
     // "mount" rolls up from 0 when it first appears. "view" waits until it's scrolled to.
@@ -26,7 +30,7 @@ export default function Odometer({ value, trigger = "mount", duration = 900, cla
     // Where each strip is, so a number that changes mid-roll carries on from there.
     const positions = useRef(new Map<HTMLElement, { digit: number }>())
     const [waiting, setWaiting] = useState(false)
-    const text = value.toLocaleString("en-GB")
+    const text = withCommas(value)
     const characters = [...text]
 
     useEffect(() => {

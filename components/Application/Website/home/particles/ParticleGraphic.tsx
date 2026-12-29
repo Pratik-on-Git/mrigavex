@@ -3,29 +3,26 @@
 import Image from "next/image"
 import { useEffect, useRef } from "react"
 import type { ParticleStyle } from "@/lib/content/home"
-import { prefersReducedMotion } from "@/lib/reducedMotion"
-import { BEHAVIOURS } from "./behaviours"
-import { animateGraphic, parseGraphic } from "./engine"
+import { queueSetup } from "../setupQueue"
 
 // A graphic on an expertise or vision card. The vector file loads as a plain image:
 // exact on first paint, and what visitors keep if they prefer reduced motion, have no
-// JavaScript or have no WebGL2. Near the viewport a canvas takes its place, drawing
+// JavaScript or have no WebGL2. Before it's scrolled to, a canvas takes its place, drawing
 // the same file in thousands of particles that can move.
 export default function ParticleGraphic({ src, behaviour }: { src: string; behaviour: ParticleStyle }) {
     const hostRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
         const host = hostRef.current
-        if (!host || prefersReducedMotion()) return
+        if (!host) return
 
-        const request = new AbortController()
-        let undo: (() => void) | undefined
-
-        const start = async () => {
-            const response = await fetch(src, { signal: request.signal })
+        return queueSetup(host, async (pause, signal) => {
+            const [{ animateGraphic, parseGraphic }, { BEHAVIOURS }, response] = await Promise.all([import("./engine"), import("./behaviours"), fetch(src, { signal })])
             if (!response.ok) return
-            const graphic = parseGraphic(await response.text())
-            if (!graphic) return
+            const text = await response.text()
+            await pause()
+            const graphic = parseGraphic(text)
+            if (!graphic || signal.aborted) return
 
             // Sized to cover the box like the image's object-cover: expertise cards crop
             // the picture's top and bottom, and the square vision cards its sides. Centring
@@ -42,7 +39,9 @@ export default function ParticleGraphic({ src, behaviour }: { src: string; behav
                 canvas.classList.add("invisible")
                 if (image) image.style.visibility = ""
             }
-            const stop = animateGraphic(host, canvas, graphic, BEHAVIOURS[behaviour], {
+            const stop = await animateGraphic(host, canvas, graphic, BEHAVIOURS[behaviour], {
+                pause,
+                signal,
                 // Swapped only now, because an undrawn canvas would flash black.
                 onFirstFrame: () => {
                     canvas.classList.remove("invisible")
@@ -54,26 +53,12 @@ export default function ParticleGraphic({ src, behaviour }: { src: string; behav
                 canvas.remove()
                 return
             }
-            undo = () => {
+            return () => {
                 stop()
                 canvas.remove()
                 showImage()
             }
-        }
-
-        const nearby = new IntersectionObserver(([entry]) => {
-            if (!entry.isIntersecting) return
-            nearby.disconnect()
-            // If this fails the image stays, which is the same picture without the motion.
-            start().catch(() => {})
-        }, { rootMargin: "800px" })
-        nearby.observe(host)
-
-        return () => {
-            nearby.disconnect()
-            request.abort()
-            undo?.()
-        }
+        })
     }, [src, behaviour])
 
     return (

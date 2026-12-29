@@ -1,6 +1,9 @@
 import RollLabel from "@/components/motion/RollLabel"
 import { HOME_CONTENT } from "@/lib/content/home"
 import { ArrowCutout } from "./ArrowCircle"
+import { COLOURS } from "./backdrop/colours"
+import GradientStill from "./backdrop/GradientStill"
+import { toColumns } from "./backdrop/grid"
 import VisionBackdrop from "./backdrop/VisionBackdrop"
 import ParticleGraphic from "./particles/ParticleGraphic"
 
@@ -10,7 +13,9 @@ const { vision } = HOME_CONTENT
 export default function Vision() {
     return (
         <section data-stack aria-labelledby="vision-title" className="relative isolate overflow-hidden bg-mx-night text-white">
-            <VisionBackdrop />
+            <VisionBackdrop>
+                <GradientStill columns={toColumns(COLOURS)} />
+            </VisionBackdrop>
 
             <div className="site-wrap py-16 md:py-[100px]">
                 <div className="flex flex-wrap items-center justify-between gap-6">

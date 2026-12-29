@@ -53,6 +53,8 @@ const nextConfig: NextConfig = {
     poweredByHeader: false,
     // Allow an isolated build while `next dev` is running (see CLAUDE.md).
     distDir: process.env.NEXT_DIST_DIR || ".next",
+    // AVIF first: the hero's horse is a third of its size as WebP, and closer to the original.
+    images: { formats: ["image/avif", "image/webp"] },
     turbopack: {
         rules: {
             "*.css": {
@@ -64,6 +66,9 @@ const nextConfig: NextConfig = {
     async headers() {
         return [
             { source: "/:path*", headers: securityHeaders },
+            // Without this the browser asks for every file in public/img again on each visit. They
+            // have no hash in their names, so a changed file shows within a few hours.
+            { source: "/img/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=14400, stale-while-revalidate=604800" }] },
             ...privatePageHeaders,
         ]
     },

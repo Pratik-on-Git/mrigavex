@@ -1,37 +1,44 @@
-import type { Ref } from "react"
+import "server-only"
+import { crc32, deflateSync } from "node:zlib"
+import { toRgb } from "./grid"
 
-// A grid of colours (columns of "#rrggbb", spread evenly from edge to edge) as a gradient
-// that runs both ways. SVG has none, so every column is a vertical gradient, and each cell
-// paints its left column, then its right one through a horizontal fade. Both run on under
-// the cells that follow, and edges aren't antialiased, because a cell that ended exactly
-// where the next begins would show a hairline there. It stretches to its box; the pictures
-// are blurs, so that doesn't show. `id` keeps two of these on one page apart.
-export default function GradientStill({ id, columns, ref }: { id: string; columns: string[][]; ref?: Ref<SVGSVGElement> }) {
-    const last = columns.length - 1
+// A PNG chunk: its length, name, data and checksum.
+function chunk(name: string, data: Buffer) {
+    const body = Buffer.concat([Buffer.from(name, "latin1"), data])
+    const [length, checksum] = [Buffer.alloc(4), Buffer.alloc(4)]
+    length.writeUInt32BE(data.length)
+    checksum.writeUInt32BE(crc32(body))
+    return Buffer.concat([length, body, checksum])
+}
+
+// One pixel per colour.
+function toPng(columns: string[][]) {
+    const [width, height] = [columns.length, columns[0].length]
+    const header = Buffer.alloc(13)
+    header.writeUInt32BE(width, 0)
+    header.writeUInt32BE(height, 4)
+    header.set([8, 2], 8) // 8 bits a channel, RGB
+    // Every row starts with a byte that says how it's filtered: 0 is not at all.
+    const rows = Array.from({ length: height }, (_, y) => [0, ...columns.flatMap((column) => toRgb(column[y]))])
+    const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    return Buffer.concat([signature, chunk("IHDR", header), chunk("IDAT", deflateSync(Buffer.from(rows.flat()), { level: 9 })), chunk("IEND", Buffer.alloc(0))])
+}
+
+// A grid of colours (columns of "#rrggbb", spread evenly from edge to edge) as a gradient that
+// runs both ways: a picture of one pixel per colour, inside the page's HTML, which the browser
+// blends as it stretches it over the box. It used to be an SVG gradient, but that took about
+// 3,000 elements for the page's two backgrounds, which held up a phone's first paint by most
+// of a second. A pixel's colour is at its middle, so the picture is made larger until the
+// middles of the outer pixels lie on the box's edges.
+export default function GradientStill({ columns }: { columns: string[][] }) {
+    const across = (count: number) => `${((count / (count - 1)) * 100).toFixed(4)}%`
     return (
-        <svg ref={ref} viewBox={`0 0 ${last} 1`} preserveAspectRatio="none" shapeRendering="crispEdges" className="absolute inset-0 size-full">
-            <defs>
-                <linearGradient id={`${id}-ramp`}>
-                    <stop stopColor="#fff" stopOpacity="0" />
-                    <stop offset=".5" stopColor="#fff" />
-                </linearGradient>
-                <mask id={`${id}-fade`} x="0" y="0" width="1" height="1" maskContentUnits="objectBoundingBox">
-                    <path fill={`url(#${id}-ramp)`} d="M0 0h1v1H0z" />
-                </mask>
-                {columns.map((column, x) => (
-                    <linearGradient key={x} id={`${id}-c${x}`} x2="0" y2="1">
-                        {column.map((colour, y) => (
-                            <stop key={y} offset={(y / (column.length - 1)).toFixed(4)} stopColor={colour} />
-                        ))}
-                    </linearGradient>
-                ))}
-            </defs>
-            {columns.slice(0, last).map((_, x) => (
-                <g key={x}>
-                    <path fill={`url(#${id}-c${x})`} d={`M${x} 0H${last}V1H${x}z`} />
-                    <path fill={`url(#${id}-c${x + 1})`} mask={`url(#${id}-fade)`} d={`M${x} 0h2v1h-2z`} />
-                </g>
-            ))}
-        </svg>
+        <div
+            className="absolute inset-0 bg-center bg-no-repeat"
+            style={{
+                backgroundImage: `url(data:image/png;base64,${toPng(columns).toString("base64")})`,
+                backgroundSize: `${across(columns.length)} ${across(columns[0].length)}`,
+            }}
+        />
     )
 }

@@ -1,7 +1,7 @@
-import { bindColours, createProgram, openCanvas, runStage } from "./stage"
+import { bindColours, closeCanvas, compiled, openCanvas, runStage, startProgram } from "./stage"
 
 // Draws the Vision backdrop's grid of colours in WebGL2 and sets it flowing. The canvas
-// starts as exactly the picture VisionBackdrop draws in SVG, and the motion grows from it.
+// starts as exactly the picture VisionBackdrop shows before it, and the motion grows from it.
 
 // Canvas pixels per CSS pixel. Everything drawn is soft, so the browser can stretch it
 // without it showing, and a frame is a quarter of the work, or less on dense screens.
@@ -95,12 +95,22 @@ function measureCopy(section: HTMLElement) {
 }
 
 // `colours` is columns of "#rrggbb", spread evenly from edge to edge. Runs while the canvas is
-// on screen. Returns a function that stops it, or null when WebGL2 isn't available. `section` is what the pointer is followed over, and holds the
-// headline that has to stay readable.
-export function animateBackdrop(section: HTMLElement, canvas: HTMLCanvasElement, colours: string[][], { onFirstFrame, onContextLost }: { onFirstFrame: () => void; onContextLost: () => void }) {
+// on screen. Returns a function that stops it, or null when WebGL2 isn't available or the page
+// has gone. `section` is what the pointer is followed over, and holds the headline that has
+// to stay readable.
+export async function animateBackdrop(
+    section: HTMLElement,
+    canvas: HTMLCanvasElement,
+    colours: string[][],
+    { signal, onFirstFrame, onContextLost }: { signal: AbortSignal; onFirstFrame: () => void; onContextLost: () => void },
+) {
     const gl = openCanvas(canvas)
-    const program = gl && createProgram(gl, FRAGMENT)
-    if (!gl || !program) return null
+    if (!gl) return null
+    const program = startProgram(gl, FRAGMENT)
+    if (!(await compiled(gl, program, signal))) {
+        closeCanvas(gl)
+        return null
+    }
 
     gl.useProgram(program)
     bindColours(gl, colours)

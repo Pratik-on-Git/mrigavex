@@ -2,8 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
-import { useForm, useWatch } from "react-hook-form"
-import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm, useWatch, type Resolver } from "react-hook-form"
 import { CopyIcon } from "lucide-react"
 import { toast } from "sonner"
 import DrawnCheck from "@/components/motion/DrawnCheck"
@@ -13,7 +12,7 @@ import Spinner from "@/components/motion/Spinner"
 import { ApiError, apiFetch } from "@/lib/apiClient"
 import { LEAD_LIMITS, SOURCE_DEFAULT_TYPE, inquiryLabel, isLeadSource, type LeadSource } from "@/lib/leadConfig"
 import { cn } from "@/lib/utils"
-import { leadFormSchema, type LeadFormInput, type LeadFormValues } from "@/lib/zodSchema"
+import type { LeadFormInput, LeadFormValues } from "@/lib/zodSchema"
 
 const DRAFT_KEY = "mx:contact-draft"
 const EMPTY = { name: "", organisation: "", email: "", message: "" }
@@ -41,6 +40,19 @@ const fieldClass = cn(
 )
 const errorClass = "mt-1.5 text-xs text-red-300"
 
+// The schema's library is a tenth of the page's scripts, so it's only loaded once someone
+// starts on the form.
+const loadSchema = () => Promise.all([import("@hookform/resolvers/zod"), import("@/lib/zodSchema")])
+
+const resolver: Resolver<LeadFormInput, unknown, LeadFormValues> = async (values, context, options) => {
+    const loaded = await loadSchema().catch(() => null)
+    // Not loaded, say because the connection dropped. The server checks everything again, and
+    // its answers show at the fields too.
+    if (!loaded) return { values: values as LeadFormValues, errors: {} }
+    const [{ zodResolver }, { leadFormSchema }] = loaded
+    return zodResolver(leadFormSchema)(values, context, options)
+}
+
 const ContactForm = () => {
     const searchParams = useSearchParams()
     const forParam = searchParams.get("for")
@@ -54,7 +66,7 @@ const ContactForm = () => {
     const honeypot = useRef<HTMLInputElement>(null)
 
     const form = useForm<LeadFormInput, unknown, LeadFormValues>({
-        resolver: zodResolver(leadFormSchema),
+        resolver,
         defaultValues: EMPTY,
         mode: "onTouched",
     })
@@ -166,7 +178,7 @@ const ContactForm = () => {
     }
 
     return (
-        <form onSubmit={(event) => handleSubmit(onSubmit)(event)} noValidate className="relative mt-8 flex scheme-dark flex-col gap-7" aria-busy={submitting}>
+        <form onSubmit={(event) => handleSubmit(onSubmit)(event)} onFocus={() => void loadSchema().catch(() => {})} noValidate className="relative mt-8 flex scheme-dark flex-col gap-7" aria-busy={submitting}>
             {source && source !== "contact" && (
                 <p className="text-sm text-mx-sky">Regarding: {inquiryLabel(SOURCE_DEFAULT_TYPE[source])}</p>
             )}

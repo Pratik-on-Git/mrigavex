@@ -1,4 +1,7 @@
 import { gsap } from "gsap"
+import { closeCanvas, compiled } from "../backdrop/stage"
+import type { Pause } from "../setupQueue"
+import { rasteriseAway, rasteriseHere, type Raster, type RasterJob } from "./raster"
 import type { Behaviour, Force, Point, Tile } from "./behaviours"
 
 // The size of a particle, in units: about one CSS pixel on a desktop card, so even a
@@ -114,21 +117,23 @@ export function parseGraphic(text: string): Graphic | null {
 
 const toUnits = (hex: string) => [1, 3, 5].map((start) => parseInt(hex.slice(start, start + 2), 16) / 255)
 
-function createProgram(gl: WebGL2RenderingContext) {
+// Starts compiling. Asking how it went makes the page wait until it's done.
+function startProgram(gl: WebGL2RenderingContext) {
     const program = gl.createProgram()
     for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX_SHADER], [gl.FRAGMENT_SHADER, FRAGMENT_SHADER]] as const) {
         const shader = gl.createShader(type)
-        if (!shader) return null
+        if (!shader) continue
         gl.shaderSource(shader, source)
         gl.compileShader(shader)
         gl.attachShader(program, shader)
     }
     gl.linkProgram(program)
-    return gl.getProgramParameter(program, gl.LINK_STATUS) ? program : null
+    return program
 }
 
 // Draws a graphic on the canvas and brings it to life, and returns the function that
-// undoes it, or null if this browser can't, in which case the static image should stay.
+// undoes it, or null if this browser can't or the page has gone, in which case the static
+// image should stay. Setting up takes over 50ms in all, so it pauses between steps.
 //
 // It uses WebGL because of what was measured with all three cards running: moving SVG
 // nodes took 79ms a frame and 15,000 Canvas 2D copies took 200ms. Even on WebGL, running
@@ -137,16 +142,22 @@ function createProgram(gl: WebGL2RenderingContext) {
 // its rectangle of a coverage texture, rasterised from the vector paths at the canvas's
 // own resolution, to whole device pixels, so nothing is resampled and it stays as sharp
 // in flight as at home. The loop stops once the card is out of view and has settled.
-export function animateGraphic(
+export async function animateGraphic(
     host: HTMLElement,
     canvas: HTMLCanvasElement,
     graphic: Graphic,
     behaviour: Behaviour,
-    callbacks: { onFirstFrame: () => void; onContextLost: () => void },
+    callbacks: { pause: Pause; signal: AbortSignal; onFirstFrame: () => void; onContextLost: () => void },
 ) {
+    const { pause, signal } = callbacks
     const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "low-power" })
-    const program = gl && createProgram(gl)
-    if (!gl || !program) return null
+    if (!gl) return null
+    await pause()
+    const program = startProgram(gl)
+    if (!(await compiled(gl, program, signal))) {
+        closeCanvas(gl)
+        return null
+    }
 
     const uniform = (name: string) => gl.getUniformLocation(program, name)
     const sizeUniform = uniform("size")
@@ -244,78 +255,47 @@ export function animateGraphic(
     let scaleY = 1
     let particleCount = 0
 
-    // Sizes everything to the canvas's device pixels. Particle edges are rounded from
-    // the same grid on both sides, so at any scale neighbours meet with no gap or overlap.
-    const build = () => {
-        const cssWidth = canvas.getBoundingClientRect().width
-        const width = Math.round(cssWidth * window.devicePixelRatio)
-        if (!width || width === canvas.width) return false
-
+    // The work of drawing the graphic at the canvas's size in device pixels, or null if it's
+    // already that size.
+    const nextJob = (): RasterJob | null => {
+        const width = Math.round(canvas.getBoundingClientRect().width * window.devicePixelRatio)
+        if (!width || width === canvas.width) return null
         // Vertical scale from the whole rows, which is how the browser stretches the
         // static image to device pixels: uniform scale would drift from it by half a row.
-        scale = width / graphic.width
-        const height = Math.round(graphic.height * scale)
-        scaleY = height / graphic.height
-        canvas.width = width
-        canvas.height = height
-        gl.viewport(0, 0, width, height)
-        gl.uniform2f(sizeUniform, width, height)
+        const newScale = width / graphic.width
+        const height = Math.round(graphic.height * newScale)
+        return {
+            width,
+            height,
+            scale: newScale,
+            scaleY: height / graphic.height,
+            columns: Math.ceil(graphic.width / PARTICLE),
+            rows: Math.ceil(graphic.height / PARTICLE),
+            particle: PARTICLE,
+            tiles: graphic.tiles,
+            core: graphic.core?.path ?? null,
+        }
+    }
+    const build = (job: RasterJob, { coverage, particles }: Raster) => {
+        scale = job.scale
+        scaleY = job.scaleY
+        canvas.width = job.width
+        canvas.height = job.height
+        gl.viewport(0, 0, job.width, job.height)
+        gl.uniform2f(sizeUniform, job.width, job.height)
         gl.uniform2f(scaleUniform, scale, scaleY)
-
-        // Coverage rather than colour, so that particles can blend from light to white
-        // over the dark background as the raster did: red is them, green the core.
-        const raster = document.createElement("canvas")
-        raster.width = width
-        raster.height = height
-        const context = raster.getContext("2d", { alpha: false, willReadFrequently: true }) as CanvasRenderingContext2D
-        context.setTransform(scale, 0, 0, scaleY, 0, 0)
-        context.fillStyle = "#FF0000"
-        context.fill(new Path2D(graphic.tiles))
         if (graphic.core) {
-            context.globalCompositeOperation = "lighter"
-            context.fillStyle = "#00FF00"
-            context.fill(new Path2D(graphic.core.path))
             const left = Math.floor(graphic.core.x * scale)
             const top = Math.floor(graphic.core.y * scaleY)
             gl.uniform4f(coreRectangleUniform, left, top, Math.ceil(graphic.core.width * scale) + 1, Math.ceil(graphic.core.height * scaleY) + 1)
         }
         gl.activeTexture(gl.TEXTURE0)
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, raster)
-
-        // Empty cells would only cost an instance, so they don't become particles.
-        const { data } = context.getImageData(0, 0, width, height)
-        const columns = Math.ceil(graphic.width / PARTICLE)
-        const rows = Math.ceil(graphic.height / PARTICLE)
-        const particles = new Float32Array(columns * rows * 6)
-        let cursor = 0
-        for (let row = 0; row < rows; row++) {
-            const top = Math.round(row * PARTICLE * scaleY)
-            const bottom = Math.min(height, Math.round((row + 1) * PARTICLE * scaleY))
-            for (let column = 0; column < columns; column++) {
-                const left = Math.round(column * PARTICLE * scale)
-                const right = Math.min(width, Math.round((column + 1) * PARTICLE * scale))
-                let hasCoverage = false
-                for (let y = top; y < bottom && !hasCoverage; y++) {
-                    for (let x = left; x < right; x++) {
-                        if (data[(y * width + x) * 4]) {
-                            hasCoverage = true
-                            break
-                        }
-                    }
-                }
-                if (!hasCoverage) continue
-                particles[cursor++] = left
-                particles[cursor++] = top
-                particles[cursor++] = right - left
-                particles[cursor++] = bottom - top
-                particles[cursor++] = Math.random()
-                particles[cursor++] = Math.random()
-            }
-        }
-        particleCount = cursor / 6
+        // Rows of two bytes a pixel aren't always a multiple of four, which is the default.
+        gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, job.width, job.height, 0, gl.RG, gl.UNSIGNED_BYTE, coverage)
+        particleCount = particles.length / 6
         gl.bindBuffer(gl.ARRAY_BUFFER, particleBuffer)
-        gl.bufferData(gl.ARRAY_BUFFER, particles.subarray(0, cursor), gl.STATIC_DRAW)
-        return true
+        gl.bufferData(gl.ARRAY_BUFFER, particles, gl.STATIC_DRAW)
     }
 
     const force: Force = { x: 0, y: 0, glow: 0 }
@@ -529,6 +509,19 @@ export function animateGraphic(
         callbacks.onContextLost()
     }
 
+    const firstJob = nextJob()
+    if (firstJob) {
+        const raster = await rasteriseAway(firstJob)
+        await pause()
+        build(firstJob, raster)
+    }
+    // Drawn for the first time on a frame of its own.
+    await pause()
+    if (signal.aborted) {
+        closeCanvas(gl)
+        return null
+    }
+
     // Reaching the card from anywhere, including its button by keyboard, lifts the animation.
     const card = host.closest("li")
     host.addEventListener("pointermove", onPointerMove)
@@ -540,11 +533,14 @@ export function animateGraphic(
     card?.addEventListener("focusout", deactivate)
     canvas.addEventListener("webglcontextlost", onContextLost)
 
-    build()
     wake()
 
     const resize = new ResizeObserver(() => {
-        if (build()) wake()
+        const job = nextJob()
+        if (!job) return
+        // Right away, because resizing clears the canvas.
+        build(job, rasteriseHere(job))
+        wake()
     })
     resize.observe(canvas)
 

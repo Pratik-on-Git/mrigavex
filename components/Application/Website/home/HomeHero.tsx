@@ -4,7 +4,9 @@ import { GlobeIcon, PlusIcon } from "lucide-react"
 import RollLabel from "@/components/motion/RollLabel"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
+import GradientStill from "./backdrop/GradientStill"
 import HeroBackdrop from "./backdrop/HeroBackdrop"
+import { HERO_STILL } from "./backdrop/heroStill"
 import HorseFloat from "./HorseFloat"
 
 const { hero } = HOME_CONTENT
@@ -51,7 +53,9 @@ export default function HomeHero() {
             className="relative isolate flex min-h-[calc(100svh-72px+var(--rows))] flex-col overflow-hidden bg-mx-night text-white [--rows:255px] md:[--rows:85px]"
         >
             <div aria-hidden className="absolute inset-0 -z-10">
-                <HeroBackdrop />
+                <HeroBackdrop>
+                    <GradientStill columns={HERO_STILL} />
+                </HeroBackdrop>
 
                 {/* A layer for each movement: following the scroll, stepping in, and floating.
                     They can't share one. GSAP takes over whatever position it finds an element
@@ -67,7 +71,7 @@ export default function HomeHero() {
                                 scoring against the Figma export. */}
                             <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_60%,#000_65%)] blur-[1.64cqw]" />
                             <Image src={hero.object.src} alt="" fill sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(transparent_45%,#000_50%,#000_65%,transparent_82%)] blur-[0.55cqw]" />
-                            <Image src={hero.object.src} alt="" fill preload sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
+                            <Image src={hero.object.src} alt="" fill preload fetchPriority="high" sizes={HORSE_SIZES} className="object-contain mask-[linear-gradient(#000_50%,transparent_65%)]" />
                             {/* The design's glints on the head and mane, at the strength that matches its export. */}
                             <span className="absolute top-[49.1%] left-[87.6%] h-[22.3%] w-[9%] origin-top-left rotate-[10.63deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />
                             <span className="absolute top-[20.8%] left-[75.9%] h-[11.4%] w-[4.1%] origin-top-left -rotate-[37.61deg] bg-[#E3FDFD] opacity-50 blur-[6.6cqw]" />

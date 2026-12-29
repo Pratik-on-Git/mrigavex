@@ -1,6 +1,6 @@
 import { gsap } from "gsap"
 import { splitLines, splitWords } from "./splitText"
-import { whenSeen } from "./whenSeen"
+import { whenEachSeen } from "./whenSeen"
 
 // Seconds between neighbours that come into view together.
 const STAGGER = 0.1
@@ -163,15 +163,17 @@ export function watchReveals(context: gsap.Context) {
         })
     }
 
-    found.forEach((names, element) => {
+    const watches = [...found].map(([element, names]) => {
         const known = names.filter((name) => name in REVEALS)
-        whenSeen(element, {
+        return {
+            element,
             onWait: () => known.forEach((name) => keep(REVEALS[name].wait(element))),
             onSeen: () => {
                 if (arrived.length === 0) gsap.delayedCall(0, () => context.add(flush))
                 arrived.push(...known.map((name) => ({ element, name })))
             },
-        })
+        }
     })
+    whenEachSeen(watches)
     return () => restores.forEach((restore) => restore())
 }
