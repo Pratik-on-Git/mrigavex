@@ -8,17 +8,13 @@ import IconSwap from "@/components/motion/IconSwap"
 import type { InsightItem } from "@/lib/content/home"
 import { prefersReducedMotion } from "@/lib/reducedMotion"
 import { cn } from "@/lib/utils"
+import CarouselControls from "../CarouselControls"
 
 // Below this many cards a loop would show the same card twice on one screen.
 const LOOP_FROM = 4
 // Copies have to fill the widest screens past the last real card.
 const EXTRA_CARDS = 12
 const SETTLE_MS = 120
-const DOT = 8
-const OPEN_DOT = 50
-
-// Both arrows are dark at rest and turn light on hover (the client's decision; the design had "next" always light).
-const ARROW = "flex size-[54px] shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mx-lilac bg-[#05093B] text-[#4B52EB] enabled:hover:bg-mx-mist enabled:hover:text-black disabled:cursor-default disabled:opacity-40"
 
 // The link in a card's bottom right corner, in the arrows' colours. Its pseudo-element covers
 // the card, so the whole card can be clicked and hovered.
@@ -32,14 +28,6 @@ const EDGE_BLURS = [
     "right-0 backdrop-blur-[2px] [mask-image:linear-gradient(to_left,#000_60%,transparent)]",
     "right-0 backdrop-blur-[6px] [mask-image:linear-gradient(to_left,#000,transparent_70%)]",
 ]
-
-function Chevron({ className }: { className?: string }) {
-    return (
-        <svg aria-hidden viewBox="0 0 8.48 14.5" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={cn("h-[14.5px] w-[8.48px]", className)}>
-            <path d="M7.23 1.25 1.25 7.25l5.98 6" />
-        </svg>
-    )
-}
 
 // Drops a glide where it is. Stopping and starting is how Lenis does that.
 function halt(lenis: Lenis) {
@@ -64,7 +52,6 @@ export default function InsightsCarousel({ label, items }: { label: string; item
     // starting from wherever the glide happens to be.
     const goalRef = useRef<{ card: number; left: number } | null>(null)
     const lenisRef = useRef<Lenis | null>(null)
-    const dotsRef = useRef<HTMLDivElement>(null)
     const [index, setIndex] = useState(0)
     const [scrolls, setScrolls] = useState(true)
 
@@ -92,15 +79,6 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             },
         })
     }
-
-    // The open dot is long. Skipped on the first run, where the classes already say so.
-    const dotsDrawn = useRef(false)
-    useLayoutEffect(() => {
-        const dots = dotsRef.current?.children
-        if (!dots) return
-        gsap.to(dots, { width: (i: number) => (i === index ? OPEN_DOT : DOT), duration: dotsDrawn.current && !prefersReducedMotion() ? 0.6 : 0, ease: "expo.out", overwrite: true })
-        dotsDrawn.current = true
-    }, [index, scrolls])
 
     // Moving to the second set doesn't show, because the sets are the same. Only the cards
     // before it would, in the left margin, so data-start hides them until the row moves:
@@ -253,30 +231,15 @@ export default function InsightsCarousel({ label, items }: { label: string; item
             </div>
 
             {count > 1 && scrolls && (
-                <div data-reveal="rise" className="mt-12 flex justify-end gap-[11px] max-[379px]:gap-1.5 md:mt-[75px]">
-                    <button type="button" aria-label="Previous" disabled={!loops && index === 0} onClick={() => goTo((from) => from - 1)} className={ARROW}>
-                        <Chevron />
-                    </button>
-                    <div ref={dotsRef} className="flex h-[54px] items-center gap-2 rounded-full bg-[#05093B] px-5 max-[379px]:gap-1 max-[379px]:px-3">
-                        {items.map((item, i) => (
-                            <button
-                                key={item.title}
-                                type="button"
-                                aria-label={`Show ${item.title}`}
-                                aria-current={i === index || undefined}
-                                onClick={() => goTo((from) => from - (from % count) + i)}
-                                // The dot is 8px; the pseudo-element makes the target taller and as wide as the gaps allow.
-                                className={cn(
-                                    "relative h-2 cursor-pointer rounded-full transition-colors duration-500 before:absolute before:-inset-x-1 before:-inset-y-4 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-mx-lilac",
-                                    i === index ? "w-[50px] bg-mx-mist" : "w-2 bg-[#4B52EB] hover:bg-mx-lilac",
-                                )}
-                            />
-                        ))}
-                    </div>
-                    <button type="button" aria-label="Next" disabled={!loops && index === count - 1} onClick={() => goTo((from) => from + 1)} className={ARROW}>
-                        <Chevron className="rotate-180" />
-                    </button>
-                </div>
+                <CarouselControls
+                    labels={items.map((item) => item.title)}
+                    index={index}
+                    loops={loops}
+                    onPrevious={() => goTo((from) => from - 1)}
+                    onNext={() => goTo((from) => from + 1)}
+                    onSelect={(i) => goTo((from) => from - (from % count) + i)}
+                    className="mt-12 md:mt-[75px]"
+                />
             )}
         </div>
     )

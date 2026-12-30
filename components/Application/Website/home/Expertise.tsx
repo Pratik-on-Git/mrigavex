@@ -3,6 +3,7 @@ import RollLabel from "@/components/motion/RollLabel"
 import { ArrowRightIcon, Link2Icon } from "lucide-react"
 import { HOME_CONTENT } from "@/lib/content/home"
 import ArrowCircle from "./ArrowCircle"
+import CardCarousel from "./CardCarousel"
 import ParticleGraphic from "./particles/ParticleGraphic"
 import TopicLink from "./TopicLink"
 
@@ -25,7 +26,12 @@ export default function Expertise() {
                     <p data-reveal="lines" className="max-w-[330px] text-xl leading-[26px]">{expertise.support}</p>
                 </div>
 
-                <ul data-reveal-each="card" className="mt-10 grid gap-6 md:mt-[50px] lg:grid-cols-3">
+                <CardCarousel
+                    labels={expertise.cards.map((card) => card.title)}
+                    reveal="card"
+                    className="mt-10 md:mt-[50px]"
+                    listClassName="md:grid md:gap-6 lg:grid-cols-3"
+                >
                     {expertise.cards.map((card) => (
                         <li key={card.id} id={card.id} className="flex flex-col overflow-hidden rounded-2xl bg-mx-navy">
                             <div className="relative aspect-[364/286]">
@@ -45,7 +51,7 @@ export default function Expertise() {
                             </div>
                         </li>
                     ))}
-                </ul>
+                </CardCarousel>
 
                 <div id="practice" data-reveal="draw" className="mt-16 grid gap-10 border-t-2 border-mx-rule pt-16 md:mt-[75px] md:pt-[75px] lg:grid-cols-[470px_1fr] lg:gap-[99px]">
                     <div>

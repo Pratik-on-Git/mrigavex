@@ -1,6 +1,7 @@
 import RollLabel from "@/components/motion/RollLabel"
 import { HOME_CONTENT } from "@/lib/content/home"
 import { ArrowCutout } from "./ArrowCircle"
+import CardCarousel from "./CardCarousel"
 import { COLOURS } from "./backdrop/colours"
 import GradientStill from "./backdrop/GradientStill"
 import { toColumns } from "./backdrop/grid"
@@ -46,7 +47,13 @@ export default function Vision() {
                     <span data-reveal="deliberate" className="text-[#BCC0FF]">{vision.title[1]}</span>
                 </h2>
 
-                <ol data-reveal-each="slide" className="mt-12 grid gap-8 sm:grid-cols-2 md:mt-[75px] lg:grid-cols-4 lg:gap-3">
+                <CardCarousel
+                    as="ol"
+                    labels={vision.steps.map((step) => step.title)}
+                    reveal="slide"
+                    className="mt-12 md:mt-[75px]"
+                    listClassName="md:grid md:grid-cols-2 md:gap-8 lg:grid-cols-4 lg:gap-3"
+                >
                     {vision.steps.map((step) => (
                         <li key={step.title}>
                             <div className="relative isolate aspect-square overflow-hidden rounded-2xl bg-mx-navy">
@@ -57,7 +64,7 @@ export default function Vision() {
                             <p className="mt-6 text-[19.2px] leading-[25px]">{step.body}</p>
                         </li>
                     ))}
-                </ol>
+                </CardCarousel>
             </div>
         </section>
     )

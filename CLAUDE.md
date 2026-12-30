@@ -115,6 +115,13 @@ proxy.ts
 - The carousel is a native horizontal scroller with scroll snap. Arrows and dots glide with a Lenis instance of its own, which ignores wheels and touch. Snapping is off during a glide, or the browser pulls each step to a card. From 4 cards it loops: it rests on the second set of cards, with `aria-hidden` copies on both sides, and jumps by whole sets when it stops on a copy. With fewer it stops at the ends, and the controls hide if everything fits.
 - The row is as wide as the screen, with the column's margins as padding, so cards bleed off both sides. Over those margins they blur (`EDGE_BLURS`) and fade to transparent (a mask on the row), at the client's request. Until it first moves, `data-start` hides the copies in the left margin, to match the design. The background is one radial gradient fitted to the Figma export in place of two 250px blurs.
 
+## Card carousels on phones (`CardCarousel`)
+
+- Below `md`, the Expertise cards and Vision stages are swipeable scroll-snap rows with the next card peeking; from `md` up they're the grids in `listClassName`. `CarouselControls` (arrows and dots) is shared with Insights.
+- No looping: a copy of a card would be a second particle graphic.
+- A link to a card (`#venture-growth`) only scrolls the page vertically, so `CardCarousel` also brings the card into the row on that click.
+- The peeking card is about 20% visible, so `INTRO_FROM` in the particle engine has to stay below that or it sits blank.
+
 ## Motion components (`components/motion/`)
 
 - **Everything that animates uses GSAP, and everything that scrolls uses Lenis** (the client's decision). Still CSS: hover and focus states, the hero's opening (it starts before scripts load), and the shadcn overlays in `components/ui`, because Base UI waits for their CSS animations before it closes them. The WebGL graphics keep their own springs and shaders, on `gsap.ticker`.

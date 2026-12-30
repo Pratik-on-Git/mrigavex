@@ -15,6 +15,9 @@ const NODE = 12
 const STIFFNESS = 170
 const DAMPING = 17
 const REST = 0.03
+// How much of a waiting card has to show before it assembles. Less than the card that peeks
+// in at the side of a phone's carousel, or that one would sit blank.
+const INTRO_FROM = 0.15
 const INTRO_FADE_MS = 650
 const CORE_INTRO_MS = 420
 const TAP_REACH = 240
@@ -553,12 +556,12 @@ export async function animateGraphic(
             hasReportedView = true
             isArmed = !isVisible
         }
-        if (isArmed && entry.intersectionRatio >= 0.25) {
+        if (isArmed && entry.intersectionRatio >= INTRO_FROM) {
             isArmed = false
             introStart = performance.now()
         }
         wake()
-    }, { threshold: [0, 0.25] })
+    }, { threshold: [0, INTRO_FROM] })
     viewport.observe(host)
 
     return () => {
