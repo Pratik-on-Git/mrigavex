@@ -37,7 +37,7 @@ export const HOME_CONTENT = {
         title: ["Great Vision", "requires", "Great Strategies."],
         focus: ["AI Strategy. Financial Transformation.", "Responsible Venture Growth."],
         cta: "Let’s Shape What’s Next",
-        location: ["Netherland Based.", "Globally Engaged."],
+        location: ["Based in The Netherlands.", "Globally Engaged."],
         pathways: [
             { number: "01", label: "AI & Technology", target: "ai-strategy" },
             { number: "02", label: "Financial Services", target: "financial-services" },

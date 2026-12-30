@@ -232,7 +232,7 @@ Pixel work is checked against the Figma by screenshotting a production build: `N
 
 - **Stand-ins waiting on the client:** the events (the tab shows a line of text until there are some), the "Know more" URL (`leadership.moreHref`; the button hides without it), the four Vision images (tinted reuse of the expertise graphics until then).
 - The Irish Tech News card's summary comes from a search listing, because that site blocks automated visits: check it against the article.
-- **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Netherland Based" wording and "Den Haag" in the footer.
+- **Copy was transcribed from a screenshot** of the design (the Figma CSS has styles, not text). Proofread against the Figma. To confirm with the client: "Den Haag" in the footer.
 - The design has no destinations for "Explore …", the practice links or the pathway "+": they go to the contact form with a topic and to the cards. Add detail pages if the client wants them. "Fintech" and "Sectors" in the nav are mapped to the Financial Services card and #practice by assumption.
 - Remote images need `images.remotePatterns` **and** CSP `img-src`; embeds need CSP `frame-src` in `next.config.ts`.
 - No visitor auto-reply email (client chose owner-only alerts). Template pattern exists if wanted later.

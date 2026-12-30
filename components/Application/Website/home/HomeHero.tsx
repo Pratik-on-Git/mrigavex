@@ -122,7 +122,7 @@ export default function HomeHero() {
                         </a>
                     </div>
 
-                    <div data-hero-text style={{ "--line": 2 } as CSSProperties} className="opening-rise mt-auto pt-5 pb-4 md:mt-0 md:mb-[-4px] md:w-[129px] md:pt-0 md:pb-0 md:portrait:mt-8 md:portrait:mb-0">
+                    <div data-hero-text style={{ "--line": 2 } as CSSProperties} className="opening-rise mt-auto pt-5 pb-4 md:mt-0 md:mb-[-4px] md:w-max md:pt-0 md:pb-0 md:portrait:mt-8 md:portrait:mb-0">
                         <GlobeIcon className="size-6" strokeWidth={1.5} aria-hidden />
                         {/* The glow keeps this readable when the horse's pale neck floats behind it. */}
                         <p className="relative isolate mt-2 before:absolute before:-inset-x-3 before:-inset-y-1 before:-z-10 before:rounded-full before:bg-[#00021C]/75 before:blur-md text-[15.2px] leading-[20px] text-mx-slate [text-shadow:0_0_12px_rgba(0,2,28,0.95)]">
